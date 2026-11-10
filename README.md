@@ -308,6 +308,9 @@ per-vertex files as `--feature name=LH_FILE,RH_FILE`.
 
 ## Troubleshooting
 
+<details>
+<summary><b>Common problems and fixes</b></summary>
+
 | Problem | What to do |
 |---|---|
 | `gleat check` says `MISSING / does not start` | The program is not found or a library is missing (for example `libopenblas` for `msm`). Fix `LD_LIBRARY_PATH` or use Docker |
@@ -317,6 +320,7 @@ per-vertex files as `--feature name=LH_FILE,RH_FILE`.
 | CIVET surface registers badly | Add `--xfm` |
 | Many 3HGs along the medial wall with `--no-register` | Pass a cortex mask with `--cortex` |
 
+</details>
 
 ## Citation
 
