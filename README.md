@@ -32,19 +32,6 @@ pipelines.
   <img src="docs/assets/overview.png" alt="Example outputs of GLEAT" width="100%">
 </p>
 
-<table>
-  <tr>
-    <td width="33%" valign="top"><b>Two gyral landmarks</b><br>3HGs from the gyral skeleton, and gyral peaks as local maxima of gyral height.</td>
-    <td width="33%" valign="top"><b>Any reconstruction</b><br>FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite or a plain mesh file.</td>
-    <td width="33%" valign="top"><b>Common space</b><br>FreeSurfer spherical registration followed by MSMSulc, as in the HCP pipelines.</td>
-  </tr>
-  <tr>
-    <td valign="top"><b>Maps and density</b><br>Individual landmark maps, their similarity, and population density.</td>
-    <td valign="top"><b>Population template</b><br>A released 3HG template from 1,027 young adults, or your own for either landmark.</td>
-    <td valign="top"><b>Similarity networks</b><br>Morphometric similarity networks with 3HGs as nodes.</td>
-  </tr>
-</table>
-
 ## How it works
 
 <p align="center">
