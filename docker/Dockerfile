@@ -14,7 +14,8 @@ RUN mkdir -p /opt && curl -fsSL "$FS_URL" | tar -xz -C /opt --wildcards \
         './freesurfer/bin/mris_remesh' './freesurfer/bin/mris_curvature' './freesurfer/bin/mris_smooth' \
         './freesurfer/bin/mris_inflate' './freesurfer/bin/mris_sphere' './freesurfer/bin/mris_register' \
         './freesurfer/average/?h.folding.atlas.acfb40.noaparc.i12.2016-08-02.tif' \
-        './freesurfer/subjects/fsaverage/label/?h.aparc.a2009s.annot' \
+        './freesurfer/subjects/fsaverage/label/?h.aparc.a2009s.annot' './freesurfer/subjects/fsaverage/label/?h.aparc.annot' \
+        './freesurfer/subjects/fsaverage/surf/?h.sphere' \
         './freesurfer/subjects/fsaverage/surf/?h.sulc' './freesurfer/subjects/fsaverage/surf/?h.white' \
  && test -x /opt/freesurfer/bin/mris_register
 
@@ -42,7 +43,8 @@ COPY third_party/FreeSurfer/NOTICE /opt/freesurfer/NOTICE
 COPY third_party/workbench/SOURCE.txt /opt/workbench/SOURCE.txt
 COPY third_party/MSM_HOCR /opt/msm/licenses
 COPY gleat /opt/gleat/gleat
-RUN pip3 install --no-cache-dir "numpy>=1.22,<1.25" "scipy>=1.9,<1.11" "nibabel>=4,<5.3" "networkx>=2.8,<3.2" "vtk>=9.2,<9.4" "pyvista>=0.40,<0.44" "potpourri3d>=0.0.8" \
+RUN pip3 install --no-cache-dir "numpy>=1.22,<1.25" "scipy>=1.9,<1.11" "nibabel>=4,<5.3" "networkx>=2.8,<3.2" "vtk>=9.2,<9.4" "pyvista>=0.40,<0.44" "potpourri3d>=0.0.8" "pot>=0.9,<0.9.6" \
+ && pip3 install --no-cache-dir "torch==2.4.1" --index-url https://download.pytorch.org/whl/cpu \
  && pip3 install --no-cache-dir --no-deps /opt/gleat
 ENV FREESURFER_HOME=/opt/freesurfer FS_LICENSE=/license.txt \
     WB_COMMAND=/opt/workbench/bin_linux64/wb_command MSM_BIN=/opt/msm/msm \

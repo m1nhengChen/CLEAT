@@ -14,6 +14,9 @@ authors = [
 ]
 dependencies = ["numpy>=1.22,<2.0", "scipy>=1.9", "nibabel>=4", "networkx>=2.8", "vtk>=9.2", "pyvista>=0.40", "potpourri3d>=0.0.8"]
 
+[project.optional-dependencies]
+community = ["torch>=1.12", "pot>=0.9"]
+
 [project.urls]
 Source = "https://github.com/m1nhengChen/GLEAT"
 Docker = "https://hub.docker.com/r/cmh970938523/gleat"

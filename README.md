@@ -25,7 +25,8 @@
 GLEAT is a Python toolbox for studying cortical folding through gyral landmarks. It identifies three-hinge gyri (3HGs), where three
 gyral crests converge, and gyral peaks on an individual's white surface, and brings them into fsaverage space so that they can be
 compared across people. From there, GLEAT builds individual and population landmark maps, relates each brain to a reference population
-template, and constructs gyral folding-based cortical similarity networks. It works with the surfaces of most mainstream reconstruction
+template, partitions each brain's 3HGs into communities that are matched across people, and constructs gyral folding-based cortical
+similarity networks. It works with the surfaces of most mainstream reconstruction
 pipelines.
 
 <p align="center">
@@ -119,6 +120,19 @@ gleat similarity --ids sub-01/gleat/lh.3hg.fsaverage.txt sub-02/gleat/lh.3hg.fsa
 gleat template assign --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --template hcpya --out sub-01_lh_zones.tsv
 ```
 
+### Find 3HG communities
+
+Partition the 3HGs of a hemisphere into 48 communities, then put the communities of a group in correspondence with a template
+participant:
+
+```bash
+gleat community partition --run sub-01/gleat --hemi lh
+gleat community match --hemi lh --list subjects_lh.tsv --template sub-01 --out communities_lh.tsv
+```
+
+`subjects_lh.tsv` lists, for each participant, its `lh.community.tsv` and its curvature, sulcal depth, surface area and thickness maps on
+fsaverage (for FreeSurfer subjects, the `surf/lh.*.fwhm0.fsaverage.mgh` files of `recon-all -qcache`).
+
 ### Build a cortical similarity network
 
 Build a gyral folding-based cortical similarity network for a FreeSurfer subject from its thickness, area and volume files:
@@ -139,6 +153,8 @@ gleat mind --surf sub-01/surf/lh.white sub-01/surf/rh.white \
 | `gleat similarity` | Computes the Pearson correlation between two landmark maps |
 | `gleat template build` | Builds a zone template from a population |
 | `gleat template assign` | Puts a participant's landmarks into the zones of a template |
+| `gleat community partition` | Partitions a hemisphere's 3HGs into communities |
+| `gleat community match` | Matches the communities of a group to a template participant |
 | `gleat mind` | Builds a gyral folding-based cortical similarity network |
 | `gleat check` | Tests that FreeSurfer, `wb_command`, `msm` and the license can be used |
 
@@ -190,6 +206,7 @@ Do not use the pial or mid-thickness surface: GyralNet's curvature thresholds we
 | `lh.zones.tsv` | Template zone of each 3HG (−1 if it is outside every zone) |
 | `lh.zone_counts.tsv` | Number of 3HGs in each zone |
 | `lh.peak.native.tsv`, `lh.peak.fsaverage.txt` | Gyral peaks, as for the 3HGs (only with `--peaks`) |
+| `lh.community.tsv` | Community of each 3HG (written by `gleat community partition`) |
 | `lh.report.json` | Mesh checks, registration quality, counts, parameters and run time |
 
 `gleat mind --out PREFIX` writes two files:
@@ -290,6 +307,28 @@ participants were left out.
 </details>
 
 <details>
+<summary><b>3HG communities</b></summary>
+
+The communities follow [Chen et al. (2026)](https://doi.org/10.1016/j.neuroimage.2026.122037) in *NeuroImage*.
+
+**Graph.** The nodes are the 3HGs of one hemisphere. Two 3HGs are linked when the gyral skeleton joins them without passing through
+another 3HG.
+
+**Features.** Each 3HG is described by its region in the Destrieux atlas on fsaverage (or the DK atlas, or any annotation given with
+`--annot`). A fibre trace-map descriptor of each 3HG can be added with `--tracemap`; the paper's main results use both.
+
+**Partition.** A two-layer graph convolutional network with a deep modularity readout assigns the 3HGs to 48 communities. Besides
+modularity, the training objective keeps communities compact on the graph, connected, and consistent between 3HGs in adjacent atlas
+regions. A refinement step then makes every community a connected part of the graph. One model is trained per hemisphere; with the
+default seed the result is reproducible on CPU.
+
+**Correspondence.** Communities are matched to those of a template participant by the Hungarian algorithm on a cost that combines the
+spherical Chamfer distance between their 3HGs (weight 0.3) and the optimal-transport distance between the curvature, sulcal depth,
+surface area and thickness around them (weight 0.7).
+
+</details>
+
+<details>
 <summary><b>Gyral folding-based cortical similarity networks</b></summary>
 
 The networks follow [Chen et al. (2026)](https://doi.org/10.1162/IMAG.a.1322).
@@ -351,6 +390,12 @@ If you use geodesic 3HG maps (`--method geodesic`), please also cite:
   neurodegenerative disease characterization. *IEEE 23rd International Symposium on Biomedical Imaging (ISBI)*, 1–4, 2026.
   [doi:10.1109/ISBI61048.2026.11515351](https://doi.org/10.1109/ISBI61048.2026.11515351)
 
+If you use 3HG communities (`gleat community`), please also cite:
+
+- Chen M, Chen T, Zhuang Y, Cao C, Zhang J, Liu T, Zhang L, Zhu D. Community-level modeling of gyral folding patterns for robust and
+  anatomically informed individualized brain mapping. *NeuroImage* 338:122037, 2026.
+  [doi:10.1016/j.neuroimage.2026.122037](https://doi.org/10.1016/j.neuroimage.2026.122037)
+
 The cortical similarity networks (`gleat mind`) are those of Chen et al. (2026) in *Imaging Neuroscience*, listed above.
 
 GLEAT also builds on the following methods:
@@ -386,6 +431,16 @@ GLEAT also builds on the following methods:
   pages   = {IMAG.a.1322},
   year    = {2026},
   doi     = {10.1162/IMAG.a.1322}
+}
+
+@article{chen2026community,
+  title   = {Community-level modeling of gyral folding patterns for robust and anatomically informed individualized brain mapping},
+  author  = {Chen, Minheng and Chen, Tong and Zhuang, Yan and Cao, Chao and Zhang, Jing and Liu, Tianming and Zhang, Lu and Zhu, Dajiang},
+  journal = {NeuroImage},
+  volume  = {338},
+  pages   = {122037},
+  year    = {2026},
+  doi     = {10.1016/j.neuroimage.2026.122037}
 }
 
 @article{chen2017gyralnet,
