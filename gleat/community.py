@@ -11,6 +11,12 @@ Node features are the one-hot atlas region of each 3HG (topological profile),
 optionally preceded by a fibre trace-map descriptor (structural connectivity
 profile) supplied by the user.
 
+Typical use
+-----------
+>>> result = partition_run("sub-01/gleat", "lh")          # after ``gleat run``
+>>> write_partition("sub-01/gleat/lh.community.tsv", result)
+>>> mappings = match_group(entries, template="sub-01", hemi="lh")
+
 References
 ----------
 Chen, M. et al. Community-level modeling of gyral folding patterns for robust and
@@ -26,6 +32,11 @@ import scipy.sparse as sp
 
 __all__ = [
     "ATLAS_FILES",
+    "partition_run",
+    "write_partition",
+    "read_partition",
+    "match_group",
+    "skeleton_edges",
     "landmark_graph",
     "atlas_columns",
     "one_hot",
@@ -537,6 +548,155 @@ def refine_assignment(assignment: np.ndarray, adjacency: sp.spmatrix, features: 
     for c in np.unique(out):
         if c != -1 and not nx.is_connected(graph.subgraph(np.where(out == c)[0])):
             raise ValueError(f"community {c} is not connected")
+    return out
+
+
+# ----------------------------------------------------------------------------
+# Partition of a gleat run
+# ----------------------------------------------------------------------------
+def skeleton_edges(path: str) -> np.ndarray:
+    """Vertex pairs joined along the polylines of a skeleton VTK file (``<hemi>.skeleton.vtk``)."""
+    import pyvista as pv
+
+    cells, edges, i = pv.read(path).lines, [], 0
+    while i < len(cells):
+        segment = cells[i + 1 : i + 1 + cells[i]]
+        edges += list(zip(segment[:-1], segment[1:]))
+        i += cells[i] + 1
+    return np.array(edges, dtype=np.int64).reshape(-1, 2)
+
+
+def partition_run(
+    run: str,
+    hemi: str,
+    k: int = 48,
+    atlas: str = "a2009s",
+    annot: str | None = None,
+    tracemap: np.ndarray | None = None,
+    seed: int = 42,
+    device: str = "cpu",
+) -> dict:
+    """Partition the 3HGs of a ``gleat run`` output into communities.
+
+    Parameters
+    ----------
+    run : str
+        Output directory of ``gleat run`` (made with registration).
+    hemi : {"lh", "rh"}
+        Hemisphere.
+    k : int, default 48
+        Number of communities.
+    atlas : {"a2009s", "DK", "DKT"}, default "a2009s"
+        Atlas of the node features.
+    annot : str, optional
+        Annotation on the fsaverage mesh; default: the fsaverage atlas.
+    tracemap : ndarray of shape (n_3hg, 144), optional
+        Fibre trace-map descriptor of each 3HG, in the order of
+        ``<hemi>.3hg.native.tsv``; prepended to the atlas features.
+    seed : int, default 42
+        Random seed.
+    device : str, default "cpu"
+        PyTorch device.
+
+    Returns
+    -------
+    dict
+        The output of :func:`partition`, plus ``vertex`` (native 3HG vertices)
+        and ``fsaverage_vertex``.
+    """
+    import os
+
+    import pyvista as pv
+    from nibabel.freesurfer import read_geometry
+
+    from .maps import fsaverage_dir
+
+    hg = np.unique(np.loadtxt(os.path.join(run, f"{hemi}.3hg.native.tsv"), skiprows=1, usecols=0, dtype=int, ndmin=1))
+    prepared = pv.read(os.path.join(run, f"{hemi}.white.prepared.vtk"))
+    if "fsaverage_vertex" not in prepared.point_data:
+        raise ValueError(f"{run}: no fsaverage registration (the run was made with --no-register)")
+    fsaverage_vertex = np.asarray(prepared["fsaverage_vertex"])[hg]
+
+    # graph along the gyral skeleton of the participant's surface
+    graph = landmark_graph(skeleton_edges(os.path.join(run, f"{hemi}.skeleton.vtk")), hg, prepared.n_points)
+
+    # atlas features, read at each 3HG's fsaverage vertex; region adjacency on the fsaverage mesh
+    annot = annot or os.path.join(fsaverage_dir(), "label", f"{hemi}.{ATLAS_FILES[atlas]}")
+    if not os.path.exists(annot):
+        raise FileNotFoundError(f"{annot} not found; fsaverage has no {atlas} atlas, give an annotation")
+    _, faces = read_geometry(os.path.join(fsaverage_dir(), "surf", f"{hemi}.white"))
+    labels, columns = atlas_columns(annot, atlas)
+    onehot = one_hot(labels[fsaverage_vertex], columns)
+    positives = roi_similarity(onehot, labels, faces, columns)
+    features = onehot.astype(float)
+    if tracemap is not None:
+        tracemap = np.asarray(tracemap, float)
+        if tracemap.shape != (len(hg), 144):
+            raise ValueError(f"the trace-map must be {len(hg)} x 144, got {tracemap.shape}")
+        features = np.hstack([tracemap, features])
+
+    result = partition(graph, features, positives, k=k, seed=seed, device=device)
+    result.update(vertex=hg, fsaverage_vertex=fsaverage_vertex)
+    return result
+
+
+def write_partition(path: str, result: dict) -> None:
+    """Write the community of each 3HG (output of :func:`partition_run`) as a tab-separated table."""
+    with open(path, "w") as fh:
+        fh.write("node\tvertex\tfsaverage_vertex\tcommunity\tcommunity_argmax\n")
+        rows = zip(result["vertex"], result["fsaverage_vertex"], result["labels"], result["argmax"])
+        fh.write("".join(f"{n}\t{v}\t{f}\t{c}\t{a}\n" for n, (v, f, c, a) in enumerate(rows)))
+
+
+def read_partition(path: str) -> tuple[np.ndarray, np.ndarray]:
+    """Read a table of :func:`write_partition`: fsaverage vertex and community of each 3HG."""
+    table = np.loadtxt(path, skiprows=1, usecols=(2, 3), dtype=int, ndmin=2)
+    return table[:, 0], table[:, 1]
+
+
+def match_group(entries: dict, template: str, hemi: str) -> dict:
+    """Match the communities of a group to those of a template participant.
+
+    Parameters
+    ----------
+    entries : dict
+        ``{subject: {"community": path, "curv": path, "sulc": path, "area": path,
+        "thickness": path}}``: each participant's community table and its
+        feature maps on fsaverage.
+    template : str
+        Key of the template participant in ``entries``.
+    hemi : {"lh", "rh"}
+        Hemisphere.
+
+    Returns
+    -------
+    dict
+        ``{subject: {community: template community}}`` for every other participant.
+    """
+    import os
+
+    from nibabel.freesurfer import read_geometry
+
+    from .maps import fsaverage_dir
+    from .mind import read_vertex_map
+
+    sphere, faces = read_geometry(os.path.join(fsaverage_dir(), "surf", f"{hemi}.sphere"))
+
+    def load(entry):
+        vertex, labels = read_partition(entry["community"])
+        maps = np.column_stack([read_vertex_map(entry[f]) for f in ("curv", "sulc", "area", "thickness")])
+        k = int(labels.max()) + 1
+        return cluster_data(labels, vertex, sphere, faces, maps, k), k
+
+    reference, k = load(entries[template])
+    out = {}
+    for subject, entry in entries.items():
+        if subject == template:
+            continue
+        data, k_subject = load(entry)
+        if k_subject != k:
+            raise ValueError(f"{subject} has {k_subject} communities, the template {k}")
+        out[subject] = match_to_template(reference, data)
     return out
 
 

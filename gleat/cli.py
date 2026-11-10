@@ -258,73 +258,35 @@ def _cmd_mind(a: argparse.Namespace) -> None:
 
 def _cmd_community(a: argparse.Namespace) -> None:
     """Run ``gleat community partition`` or ``gleat community match``."""
-    import pyvista as pv
-    from nibabel.freesurfer import read_geometry
-
     from . import community
-    from .maps import fsaverage_dir
-    from .mind import read_vertex_map
 
-    sphere, faces = read_geometry(os.path.join(fsaverage_dir(), "surf", f"{a.hemi}.sphere"))
     if a.ccmd == "partition":
-        hg = np.unique(np.loadtxt(os.path.join(a.run, f"{a.hemi}.3hg.native.tsv"), skiprows=1, usecols=0, dtype=int, ndmin=1))
-        prepared = pv.read(os.path.join(a.run, f"{a.hemi}.white.prepared.vtk"))
-        if "fsaverage_vertex" not in prepared.point_data:
-            sys.exit("gleat community: the run has no fsaverage registration (it was made with --no-register)")
-        fsavg = np.asarray(prepared["fsaverage_vertex"])[hg]
-        skeleton = pv.read(os.path.join(a.run, f"{a.hemi}.skeleton.vtk"))
-        cells, edges, i = skeleton.lines, [], 0
-        while i < len(cells):
-            segment = cells[i + 1 : i + 1 + cells[i]]
-            edges += list(zip(segment[:-1], segment[1:]))
-            i += cells[i] + 1
-        graph = community.landmark_graph(np.array(edges), hg, prepared.n_points)
-        annot = a.annot or os.path.join(fsaverage_dir(), "label", f"{a.hemi}.{community.ATLAS_FILES[a.atlas]}")
-        if not os.path.exists(annot):
-            sys.exit(f"gleat community: {annot} not found; fsaverage has no {a.atlas} atlas, pass one with --annot")
-        labels, columns = community.atlas_columns(annot, a.atlas)
-        onehot = community.one_hot(labels[fsavg], columns)
-        positives = community.roi_similarity(onehot, labels, faces, columns)
-        features = onehot.astype(float)
+        tracemap = None
         if a.tracemap:
-            trace = np.load(a.tracemap) if a.tracemap.endswith(".npy") else np.loadtxt(a.tracemap)
-            if trace.shape != (len(hg), 144):
-                sys.exit(f"gleat community: --tracemap must be {len(hg)} x 144, got {trace.shape}")
-            features = np.hstack([trace, features])
-        result = community.partition(graph, features, positives, k=a.k, seed=a.seed, device=a.device)
+            tracemap = np.load(a.tracemap) if a.tracemap.endswith(".npy") else np.loadtxt(a.tracemap)
+        try:
+            result = community.partition_run(a.run, a.hemi, k=a.k, atlas=a.atlas, annot=a.annot, tracemap=tracemap, seed=a.seed, device=a.device)
+        except (ValueError, FileNotFoundError) as error:
+            sys.exit(f"gleat community: {error}")
         out = a.out or os.path.join(a.run, f"{a.hemi}.community.tsv")
-        with open(out, "w") as fh:
-            fh.write("node\tvertex\tfsaverage_vertex\tcommunity\tcommunity_argmax\n")
-            for n, (v, f, c, g) in enumerate(zip(hg, fsavg, result["labels"], result["argmax"])):
-                fh.write(f"{n}\t{v}\t{f}\t{c}\t{g}\n")
-        print(f"[gleat community] {len(hg)} 3HGs, {a.k} communities ({result['epochs']} epochs) -> {out}")
+        community.write_partition(out, result)
+        print(f"[gleat community] {len(result['vertex'])} 3HGs, {a.k} communities ({result['epochs']} epochs) -> {out}")
         return
 
     import csv
 
-    rows = list(csv.DictReader(open(a.list), delimiter="\t"))
-    by_id = {r["subject"]: r for r in rows}
-    if a.template not in by_id:
+    entries = {row["subject"]: row for row in csv.DictReader(open(a.list), delimiter="\t")}
+    if a.template not in entries:
         sys.exit(f"gleat community match: template {a.template} is not in --list")
-
-    def load(row):
-        table = np.loadtxt(row["community"], skiprows=1, usecols=(2, 3), dtype=int, ndmin=2)
-        maps_ = np.column_stack([read_vertex_map(row[f]) for f in ("curv", "sulc", "area", "thickness")])
-        k = int(table[:, 1].max()) + 1
-        return community.cluster_data(table[:, 1], table[:, 0], sphere, faces, maps_, k), k
-
-    template, k = load(by_id[a.template])
+    try:
+        mappings = community.match_group(entries, a.template, a.hemi)
+    except ValueError as error:
+        sys.exit(f"gleat community match: {error}")
     with open(a.out, "w") as fh:
         fh.write("subject\tcommunity\ttemplate_community\n")
-        for row in rows:
-            if row["subject"] == a.template:
-                continue
-            data, k_s = load(row)
-            if k_s != k:
-                sys.exit(f"gleat community match: {row['subject']} has {k_s} communities, the template {k}")
-            mapping = community.match_to_template(template, data)
-            fh.write("".join(f"{row['subject']}\t{c}\t{t}\n" for c, t in sorted(mapping.items())))
-    print(f"[gleat community match] {len(rows) - 1} participants matched to {a.template} -> {a.out}")
+        for subject, mapping in mappings.items():
+            fh.write("".join(f"{subject}\t{c}\t{t}\n" for c, t in sorted(mapping.items())))
+    print(f"[gleat community match] {len(mappings)} participants matched to {a.template} -> {a.out}")
 
 
 def _cmd_check() -> None:

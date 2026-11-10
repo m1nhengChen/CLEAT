@@ -26,8 +26,7 @@ GLEAT is a Python toolbox for studying cortical folding through gyral landmarks.
 gyral crests converge, and gyral peaks on an individual's white surface, and brings them into fsaverage space so that they can be
 compared across people. From there, GLEAT builds individual and population landmark maps, relates each brain to a reference population
 template, partitions each brain's 3HGs into communities that are matched across people, and constructs gyral folding-based cortical
-similarity networks. It works with the surfaces of most mainstream reconstruction
-pipelines.
+similarity networks. It works with the surfaces of most mainstream reconstruction pipelines.
 
 <p align="center">
   <img src="docs/assets/overview.png" alt="Example outputs of GLEAT" width="100%">
@@ -41,7 +40,8 @@ pipelines.
 
 The white surface is registered to fsaverage and remeshed to 0.89 mm, and its sulcal depth and curvature are recomputed. GyralNet
 traces the gyral skeleton, whose junctions are the 3HGs; gyral peaks are the local maxima of gyral height. Both landmarks are then
-carried to fsaverage for group analysis.
+carried to fsaverage for group analysis, where they are mapped, compared with a population template, grouped into communities and
+used as the nodes of cortical similarity networks.
 
 ## Installation
 
@@ -51,7 +51,8 @@ Docker is the easiest way to run GLEAT. The image includes:
 
 - the FreeSurfer 7.4.1 programs that GLEAT calls;
 - Connectome Workbench 2.1.0;
-- MSM HOCR v3.
+- MSM HOCR v3;
+- PyTorch (CPU) for the 3HG communities.
 
 > [!NOTE]
 > FreeSurfer needs a license file, which is free ([register here](https://surfer.nmr.mgh.harvard.edu/registration.html)). The image
@@ -67,6 +68,12 @@ GLEAT can also be installed with pip:
 
 ```bash
 pip install git+https://github.com/m1nhengChen/GLEAT.git
+```
+
+The 3HG communities also need PyTorch and POT, which the `community` extra installs:
+
+```bash
+pip install "gleat[community] @ git+https://github.com/m1nhengChen/GLEAT.git"
 ```
 
 It calls three programs that are installed separately: [FreeSurfer](https://surfer.nmr.mgh.harvard.edu/) 7,
@@ -107,17 +114,17 @@ Once several participants are done (one acquisition each), combine their fsavera
 (`lh.3hg.fsaverage.txt`) or gyral peaks (`lh.peak.fsaverage.txt`):
 
 ```bash
-ls subjects/*/gleat/lh.3hg.fsaverage.txt > lh_list.txt
-
-gleat density --ids-list lh_list.txt --hemi lh --out lh_density.shape.gii
-
-ls subjects/*/gleat/lh.peak.fsaverage.txt > lh_peaks.txt
-gleat density --ids-list lh_peaks.txt --hemi lh --out lh_peak_density.shape.gii
-gleat template build --ids-list lh_peaks.txt --hemi lh --out peak_template_lh.npz
-
-gleat map --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --method geodesic --out sub-01_lh_geodesic.shape.gii
+# 3HGs: population density, map similarity, a geodesic map and the zones of the released template
+ls subjects/*/gleat/lh.3hg.fsaverage.txt > lh_3hg.txt
+gleat density --ids-list lh_3hg.txt --hemi lh --out lh_3hg_density.shape.gii
 gleat similarity --ids sub-01/gleat/lh.3hg.fsaverage.txt sub-02/gleat/lh.3hg.fsaverage.txt --hemi lh
+gleat map --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --method geodesic --out sub-01_lh_geodesic.shape.gii
 gleat template assign --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --template hcpya --out sub-01_lh_zones.tsv
+
+# gyral peaks: population density and a template of their own
+ls subjects/*/gleat/lh.peak.fsaverage.txt > lh_peak.txt
+gleat density --ids-list lh_peak.txt --hemi lh --out lh_peak_density.shape.gii
+gleat template build --ids-list lh_peak.txt --hemi lh --out lh_peak_template.npz
 ```
 
 ### Find 3HG communities
@@ -130,8 +137,9 @@ gleat community partition --run sub-01/gleat --hemi lh
 gleat community match --hemi lh --list subjects_lh.tsv --template sub-01 --out communities_lh.tsv
 ```
 
-`subjects_lh.tsv` lists, for each participant, its `lh.community.tsv` and its curvature, sulcal depth, surface area and thickness maps on
-fsaverage (for FreeSurfer subjects, the `surf/lh.*.fwhm0.fsaverage.mgh` files of `recon-all -qcache`).
+`subjects_lh.tsv` is a tab-separated table with the columns `subject`, `community`, `curv`, `sulc`, `area` and `thickness`. It gives each
+participant's `lh.community.tsv` and its curvature, sulcal depth, surface area and thickness maps on fsaverage. For FreeSurfer subjects
+these maps are the `surf/lh.*.fwhm0.fsaverage.mgh` files written by `recon-all -qcache`.
 
 ### Build a cortical similarity network
 
@@ -206,13 +214,15 @@ Do not use the pial or mid-thickness surface: GyralNet's curvature thresholds we
 | `lh.zones.tsv` | Template zone of each 3HG (−1 if it is outside every zone) |
 | `lh.zone_counts.tsv` | Number of 3HGs in each zone |
 | `lh.peak.native.tsv`, `lh.peak.fsaverage.txt` | Gyral peaks, as for the 3HGs (only with `--peaks`) |
-| `lh.community.tsv` | Community of each 3HG (written by `gleat community partition`) |
 | `lh.report.json` | Mesh checks, registration quality, counts, parameters and run time |
 
-`gleat mind --out PREFIX` writes two files:
+The other commands write:
 
-- `PREFIX_mind.txt`: the similarity matrix;
-- `PREFIX_mind_nodes.tsv`: a table of the matrix's nodes.
+| Command | File | Content |
+|---|---|---|
+| `gleat community partition` | `<run>/lh.community.tsv` | Community of each 3HG, before (`community_argmax`) and after refinement (`community`) |
+| `gleat community match` | `--out` | Template community matched to each community of each participant |
+| `gleat mind` | `PREFIX_mind.txt`, `PREFIX_mind_nodes.tsv` | Similarity matrix and a table of its nodes |
 
 ## Method
 
@@ -230,7 +240,8 @@ Vertices added to close a hole are never treated as cortex.
 Registration follows FreeSurfer and the HCP pipelines:
 
 1. The surface is smoothed, inflated and mapped to a sphere. `mris_register` aligns it to the fsaverage folding atlas.
-2. MSMSulc ([MSM HOCR](https://doi.org/10.1016/j.neuroimage.2017.10.037), strain-based, configuration `MSMSulcStrainFinalconf`) aligns its sulcal depth to the HCP reference on fs_LR.
+2. MSMSulc ([MSM HOCR](https://doi.org/10.1016/j.neuroimage.2017.10.037), strain-based, configuration `MSMSulcStrainFinalconf`)
+   aligns its sulcal depth to the HCP reference on fs_LR.
 3. Each vertex takes the nearest fsaverage vertex, using the standard fs_LR-to-fsaverage correspondence.
 
 The cortex mask is the fsaverage Destrieux cortex, brought back to the participant through this registration.
@@ -245,8 +256,8 @@ physical size, whatever the input resolution. Mean curvature (`mris_curvature -a
 recomputed on the new mesh.
 
 [GyralNet](https://doi.org/10.1016/j.media.2017.07.001) (Chen et al., 2017), with the improvements of
-[Cao et al. (2026)](https://doi.org/10.1109/ISBI61048.2026.11515619) and [Chen et al. (2026)](https://doi.org/10.1162/IMAG.a.1322), runs with its default
-parameters:
+[Cao et al. (2026)](https://doi.org/10.1109/ISBI61048.2026.11515619) and [Chen et al. (2026)](https://doi.org/10.1162/IMAG.a.1322), then
+runs with its default parameters:
 
 1. It marks the gyral region by the sign of sulcal depth and corrects it with curvature.
 2. It thins the gyral region in order of curvature.
@@ -261,9 +272,10 @@ A 3HG is a skeleton vertex where three or more branches meet. Results are mapped
 <summary><b>Landmark extraction: gyral peaks</b></summary>
 
 A gyral peak is a vertex on convex cortex whose gyral height (minus the sulcal depth) is the largest within 8 mm along the surface.
-This is the definition of [Zhang et al. (2023)](https://doi.org/10.1093/cercor/bhac537). Their code searches a 4-ring neighbourhood on the HCP 32k_fs_LR mesh, where vertices are
-about 2 mm apart. GLEAT uses a radius in millimetres instead, because a ring count covers less cortex on a denser mesh. On one
-participant, a 4-ring search found 441, 621 and 927 peaks on the FreeSurfer, CIVET and BrainSuite surfaces.
+This is the definition of [Zhang et al. (2023)](https://doi.org/10.1093/cercor/bhac537). Their code searches a 4-ring neighbourhood on
+the HCP 32k_fs_LR mesh, where vertices are about 2 mm apart. GLEAT uses a radius in millimetres instead, because a ring count covers
+less cortex on a denser mesh. On one participant, a 4-ring search found 441, 621 and 927 peaks on the FreeSurfer, CIVET and BrainSuite
+surfaces.
 
 The search runs on the same 0.89 mm mesh as GyralNet, with the same curvature and sulcal depth. The peaks are then moved to the nearest
 input vertex. Running the search on the input mesh would count some peaks several times: the sulcal depth comes from the coarser
@@ -301,8 +313,8 @@ Both maps are NaN outside cortex on fsaverage.
 **Assignment.** When a participant is assigned to a template, each 3HG takes the zone of its fsaverage vertex, if that vertex is within
 4 mm of the crown. A zone can receive no 3HG, one, or several.
 
-**Released template.** `hcpya` is a 3HG template with 142 left and 141 right zones. It was built from 1027 HCP Young Adult participants; the 44 HCP Retest
-participants were left out.
+**Released template.** `hcpya` is a 3HG template with 142 left and 141 right zones. It was built from 1027 HCP Young Adult
+participants; the 44 HCP Retest participants were left out.
 
 </details>
 
@@ -340,8 +352,8 @@ z-scored across both hemispheres.
 
 **Exclusions.** Vertices where a feature is exactly 0 are dropped. Nodes left with fewer than 10 vertices are dropped too.
 
-**Similarity.** The similarity of two nodes is 1 / (1 + KL(a‖b) + KL(b‖a)). As in [MIND](https://doi.org/10.1038/s41593-023-01376-7), the KL divergence is estimated by nearest
-neighbours.
+**Similarity.** The similarity of two nodes is 1 / (1 + KL(a‖b) + KL(b‖a)). As in [MIND](https://doi.org/10.1038/s41593-023-01376-7),
+the KL divergence is estimated by nearest neighbours.
 
 **Resampling.** `--kde` first resamples every node from a kernel density estimate, with a fixed seed.
 
@@ -425,7 +437,7 @@ GLEAT also builds on the following methods:
 @article{chen2026finescale,
   title   = {Fine-scale individualized gyral folding-based cortical similarity networks reveal distinct organizational
              patterns in {Alzheimer's} disease and {Lewy} body dementia},
-  author  = {Chen, Minheng and Cao, C. and Chen, T. and Alhamad, D. and Liu, T. and Su, L. and Zhu, D.},
+  author  = {Chen, Minheng and Cao, Chao and Chen, Tong and Alhamad, D. and Liu, Tianming and Su, Li and Zhu, Dajiang},
   journal = {Imaging Neuroscience},
   volume  = {4},
   pages   = {IMAG.a.1322},
@@ -478,9 +490,11 @@ GLEAT also builds on the following methods:
 
 ## License
 
-GLEAT is research software and is not intended for clinical use. The GLEAT code is under the [MIT License](LICENSE). `gleat/gyralnet.py` is based on the GyralNet implementation of [Chen et al.
-(2017)](https://doi.org/10.1016/j.media.2017.07.001) with the improvements of [Cao et al. (2026)](https://doi.org/10.1109/ISBI61048.2026.11515619)
-and [Chen et al. (2026)](https://doi.org/10.1162/IMAG.a.1322), and is credited to their authors.
+GLEAT is research software and is not intended for clinical use. The GLEAT code is under the [MIT License](LICENSE).
+
+`gleat/gyralnet.py` is based on the GyralNet implementation of [Chen et al. (2017)](https://doi.org/10.1016/j.media.2017.07.001) with the
+improvements of [Cao et al. (2026)](https://doi.org/10.1109/ISBI61048.2026.11515619) and [Chen et al. (2026)](https://doi.org/10.1162/IMAG.a.1322),
+and is credited to their authors.
 
 The third-party software and data keep their own licenses. Full texts are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
@@ -497,6 +511,7 @@ The third-party software and data keep their own licenses. Full texts are in [`T
 | Connectome Workbench 2.1.0 | Docker image | GPLv2+. Source: [v2.1.0](https://github.com/Washington-University/workbench/tree/v2.1.0) |
 | MSM HOCR v3 | Docker image | Non-commercial research use only (MSM, FastPD and ELC/HOCR licenses; built from FSL 6) |
 | HCP Pipelines files (fs_LR spheres, reference sulcal depth, MSMSulc configuration) | `gleat/resources/` | HCP Pipelines license (BSD-3-Clause style) |
+| PyTorch (CPU) | Docker image | BSD-3-Clause style |
 | Released template `hcpya` | `gleat/resources/` | WU-Minn HCP Open Access Data Use Terms |
 
 </details>
