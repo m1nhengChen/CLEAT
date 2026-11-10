@@ -212,7 +212,7 @@ Vertices added to close a hole are never treated as cortex.
 Registration follows FreeSurfer and the HCP pipelines:
 
 1. The surface is smoothed, inflated and mapped to a sphere. `mris_register` aligns it to the fsaverage folding atlas.
-2. MSMSulc (MSM HOCR, strain-based, configuration `MSMSulcStrainFinalconf`) aligns its sulcal depth to the HCP reference on fs_LR.
+2. MSMSulc ([MSM HOCR](https://doi.org/10.1016/j.neuroimage.2017.10.037), strain-based, configuration `MSMSulcStrainFinalconf`) aligns its sulcal depth to the HCP reference on fs_LR.
 3. Each vertex takes the nearest fsaverage vertex, using the standard fs_LR-to-fsaverage correspondence.
 
 The cortex mask is the fsaverage Destrieux cortex, brought back to the participant through this registration.
@@ -226,7 +226,7 @@ The surface is first remeshed to an even 0.89 mm edge length with `mris_remesh`.
 physical size, whatever the input resolution. Mean curvature (`mris_curvature -a 10`) and sulcal depth (`mris_inflate`) are then
 recomputed on the new mesh.
 
-GyralNet runs with its published defaults:
+[GyralNet](https://doi.org/10.1016/j.media.2017.07.001) (Chen et al., 2017) runs with its published defaults:
 
 1. It marks the gyral region by the sign of sulcal depth and corrects it with curvature.
 2. It thins the gyral region in order of curvature.
@@ -241,7 +241,7 @@ A 3HG is a skeleton vertex where three or more branches meet. Results are mapped
 <summary><b>Landmark extraction: gyral peaks</b></summary>
 
 A gyral peak is a vertex on convex cortex whose gyral height (minus the sulcal depth) is the largest within 8 mm along the surface.
-This is the definition of Zhang et al. (2023). Their code searches a 4-ring neighbourhood on the HCP 32k_fs_LR mesh, where vertices are
+This is the definition of [Zhang et al. (2023)](https://doi.org/10.1093/cercor/bhac537). Their code searches a 4-ring neighbourhood on the HCP 32k_fs_LR mesh, where vertices are
 about 2 mm apart. GLEAT uses a radius in millimetres instead, because a ring count covers less cortex on a denser mesh. On one
 participant, a 4-ring search found 441, 621 and 927 peaks on the FreeSurfer, CIVET and BrainSuite surfaces.
 
@@ -259,7 +259,8 @@ Group maps and templates of gyral peaks use the same commands as for 3HGs. Give 
 
 These steps take any list of fsaverage landmarks, 3HGs or gyral peaks. They are written below for 3HGs.
 
-**Individual 3HG map.** D(v) = Σ exp(−g(v,h)² / 2σ²) is summed over the participant's 3HGs h.
+**Individual 3HG map** ([Chen et al., 2026](https://doi.org/10.1109/ISBI61048.2026.11515351)). D(v) = Σ exp(−g(v,h)² / 2σ²) is summed
+over the participant's 3HGs h.
 
 - g is the geodesic distance on the fsaverage white surface.
 - σ = 2 mm, and the kernel is cut at 4σ.
@@ -286,6 +287,8 @@ participants were left out.
 <details>
 <summary><b>Gyral folding-based cortical similarity networks</b></summary>
 
+The networks follow [Chen et al. (2026)](https://doi.org/10.1162/IMAG.a.1322).
+
 **Nodes.** Each 3HG becomes a node made of the surface vertices within 5 mesh edges (or within `--radius` mm).
 
 **Features.** Every vertex is described by its features, for example curvature, sulcal depth, thickness, volume and area. Features are
@@ -293,7 +296,7 @@ z-scored across both hemispheres.
 
 **Exclusions.** Vertices where a feature is exactly 0 are dropped. Nodes left with fewer than 10 vertices are dropped too.
 
-**Similarity.** The similarity of two nodes is 1 / (1 + KL(a‖b) + KL(b‖a)). As in MIND, the KL divergence is estimated by nearest
+**Similarity.** The similarity of two nodes is 1 / (1 + KL(a‖b) + KL(b‖a)). As in [MIND](https://doi.org/10.1038/s41593-023-01376-7), the KL divergence is estimated by nearest
 neighbours.
 
 **Resampling.** `--kde` first resamples every node from a kernel density estimate, with a fixed seed.
@@ -409,8 +412,8 @@ GLEAT also builds on the following methods:
 
 ## License
 
-GLEAT is research software and is not intended for clinical use. The GLEAT code is under the [MIT License](LICENSE). `gleat/gyralnet.py` is adapted from the GyralNet implementation of Chen et al.
-(2017) and is still credited to its authors.
+GLEAT is research software and is not intended for clinical use. The GLEAT code is under the [MIT License](LICENSE). `gleat/gyralnet.py` is adapted from the GyralNet implementation of [Chen et al.
+(2017)](https://doi.org/10.1016/j.media.2017.07.001) and is still credited to its authors.
 
 The third-party software and data keep their own licenses. Full texts are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
