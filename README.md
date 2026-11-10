@@ -25,7 +25,7 @@
 GLEAT is a Python toolbox for studying cortical folding through gyral landmarks. It identifies three-hinge gyri (3HGs), where three
 gyral crests converge, and gyral peaks on an individual's white surface, and brings them into fsaverage space so that they can be
 compared across people. From there, GLEAT builds individual and population landmark maps, relates each brain to a reference population
-template, and constructs landmark-based morphometric similarity networks. It works with the surfaces of most mainstream reconstruction
+template, and constructs gyral folding-based cortical similarity networks. It works with the surfaces of most mainstream reconstruction
 pipelines.
 
 <p align="center">
@@ -118,9 +118,9 @@ gleat similarity --ids sub-01/gleat/lh.3hg.fsaverage.txt sub-02/gleat/lh.3hg.fsa
 gleat template assign --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --template hcpya --out sub-01_lh_zones.tsv
 ```
 
-### Build a similarity network
+### Build a cortical similarity network
 
-Build a 3HG similarity network for a FreeSurfer subject from its thickness, area and volume files:
+Build a gyral folding-based cortical similarity network for a FreeSurfer subject from its thickness, area and volume files:
 
 ```bash
 gleat mind --surf sub-01/surf/lh.white sub-01/surf/rh.white \
@@ -138,7 +138,7 @@ gleat mind --surf sub-01/surf/lh.white sub-01/surf/rh.white \
 | `gleat similarity` | Computes the Pearson correlation between two landmark maps |
 | `gleat template build` | Builds a zone template from a population |
 | `gleat template assign` | Puts a participant's landmarks into the zones of a template |
-| `gleat mind` | Builds a 3HG morphometric similarity network (MIND) |
+| `gleat mind` | Builds a gyral folding-based cortical similarity network |
 | `gleat check` | Tests that FreeSurfer, `wb_command`, `msm` and the license can be used |
 
 Every command has `--help`.
@@ -284,7 +284,7 @@ participants were left out.
 </details>
 
 <details>
-<summary><b>3HG MIND networks</b></summary>
+<summary><b>Gyral folding-based cortical similarity networks</b></summary>
 
 **Nodes.** Each 3HG becomes a node made of the surface vertices within 5 mesh edges (or within `--radius` mm).
 
@@ -344,7 +344,7 @@ If you use the following parts of GLEAT, please also cite:
 
 - **Individual 3HG maps.** Chen M, et al. Folding-fiducial geodesic representation for morphometric similarity networks in
   neurodegenerative disease characterization. *IEEE ISBI*, 2026.
-- **3HG similarity networks (`gleat mind`).** Chen M, Cao C, Chen T, Alhamad D, Liu T, Su L, Zhu D. Fine-scale individualized gyral
+- **Gyral folding-based cortical similarity networks (`gleat mind`).** Chen M, Cao C, Chen T, Alhamad D, Liu T, Su L, Zhu D. Fine-scale individualized gyral
   folding-based cortical similarity networks reveal distinct organizational patterns in Alzheimer's disease and Lewy body dementia.
   *Imaging Neuroscience* 4:IMAG.a.1322, 2026. [doi:10.1162/IMAG.a.1322](https://doi.org/10.1162/IMAG.a.1322)
 - **MIND.** Sebenius I, et al. Robust estimation of cortical similarity networks from brain MRI. *Nature Neuroscience* 26:1461–1471,

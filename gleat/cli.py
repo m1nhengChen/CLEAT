@@ -97,8 +97,8 @@ def build_parser() -> argparse.ArgumentParser:
     ta.add_argument("--template", default="hcpya", help="hcpya (released) or a template .npz")
     ta.add_argument("--out", required=True, help="output .tsv")
 
-    # mind: 3HG morphometric similarity network
-    n = sub.add_parser("mind", help="3HG morphometric similarity network (MIND)")
+    # mind: gyral folding-based cortical similarity network
+    n = sub.add_parser("mind", help="gyral folding-based cortical similarity network")
     n.add_argument("--hemi", nargs="+", default=HEMIS, choices=HEMIS, help="hemispheres, in output order (default: lh rh)")
     n.add_argument(
         "--surf",

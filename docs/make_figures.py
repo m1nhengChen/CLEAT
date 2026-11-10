@@ -170,7 +170,7 @@ def render_two(vertices, faces, rgb, path, lines, hg, peaks, r_hg=1.8, r_pk=1.8)
 def overview(out: str) -> None:
     """Combine the four example figures into one strip of equal height with captions."""
     names = ["example_native", "example_peaks", "example_map", "example_template", "example_mind"]
-    captions = ["Gyral skeleton and 3HGs", "Gyral peaks", "Individual 3HG map", "HCP-YA template", "3HG similarity network"]
+    captions = ["Gyral skeleton and 3HGs", "Gyral peaks", "Individual 3HG map", "HCP-YA template", "Cortical similarity network"]
     images = [plt.imread(os.path.join(out, f"{n}.png")) for n in names]
     widths = [im.shape[1] / im.shape[0] for im in images]
     fig = plt.figure(figsize=(sum(widths) * 2.2 + 1.2, 2.6), dpi=200)
@@ -227,7 +227,7 @@ def main() -> None:
     rgb[labels >= 0] = colours[labels[labels >= 0]]
     render(infl, infl_faces, rgb, os.path.join(a.out, "example_template.png"), points=t["seeds"], point_color="#2B2B2B", point_r=1.3)
 
-    # 4. 3HG MIND matrix, nodes in hierarchical-clustering order
+    # 4. cortical similarity network, nodes in hierarchical-clustering order
     from scipy.cluster.hierarchy import leaves_list, linkage
     from scipy.spatial.distance import squareform
 

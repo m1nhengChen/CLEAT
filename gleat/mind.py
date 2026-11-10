@@ -1,4 +1,4 @@
-r"""3HG morphometric similarity network (MIND).
+r"""Gyral folding-based cortical similarity networks.
 
 Morphometric INverse Divergence (MIND; Sebenius et al., 2023) with 3HGs as
 nodes. Each 3HG is represented by the vertices of its surface neighbourhood
@@ -260,7 +260,7 @@ def hemisphere_mind(
     kde_bw="scott",
     seed: int = 0,
 ) -> tuple[np.ndarray, list[dict]]:
-    """3HG MIND network of one or both hemispheres.
+    """Gyral folding-based cortical similarity network of one or both hemispheres.
 
     Parameters
     ----------

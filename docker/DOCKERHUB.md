@@ -7,7 +7,7 @@ GyralNet inputs are recomputed from the surface geometry, so the result does not
 * **Extraction:** GyralNet runs on the surface after remeshing to a uniform 0.89 mm.
 * **Registration to fsaverage:** a FreeSurfer spherical initialisation, then MSMSulc (MSM HOCR, strain-based).
 * **Analysis:** individual 3HG maps, population 3HG density, the HCP-YA 3HG population template (1027 participants), and 3HG
-  morphometric similarity networks (MIND).
+  gyral folding-based cortical similarity networks.
 
 Tested: for the same participant, this image reproduces exactly the published 3HGs from FreeSurfer, CIVET and BrainSuite reconstructions.
 
@@ -38,7 +38,7 @@ only and takes a few minutes.
 | `density` | population 3HG density (3HGs per mm² per participant) |
 | `similarity` | spatial similarity (Pearson r) of two 3HG maps |
 | `template build` / `template assign` | build a 3HG zone template / assign a participant's 3HGs to the zones of a template (released: `hcpya`) |
-| `mind` | 3HG morphometric similarity network (MIND) from per-vertex features such as curv, sulc, thickness, volume and area |
+| `mind` | gyral folding-based cortical similarity network from per-vertex features such as curv, sulc, thickness, volume and area |
 | `check` | check that FreeSurfer, wb_command, msm and the license are usable |
 
 Run `docker run --rm cmh970938523/gleat:1.0.0 <command> --help` for the options of each command.
@@ -98,4 +98,4 @@ If you use GLEAT, please cite Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu 
 * FreeSurfer: Fischl, *NeuroImage* 2012.
 * The HCP Pipelines: Glasser et al., *NeuroImage* 2013.
 * Individual 3HG maps: Chen et al., *IEEE ISBI* 2026.
-* 3HG morphometric similarity networks (when you use `gleat mind`): Chen et al., *Imaging Neuroscience* 2026 (https://doi.org/10.1162/IMAG.a.1322); the MIND method: Sebenius et al., *Nature Neuroscience* 2023.
+* Gyral folding-based cortical similarity networks (when you use `gleat mind`): Chen et al., *Imaging Neuroscience* 2026 (https://doi.org/10.1162/IMAG.a.1322); the MIND method: Sebenius et al., *Nature Neuroscience* 2023.
