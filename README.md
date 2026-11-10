@@ -342,17 +342,17 @@ If you use the following parts of GLEAT, please also cite:
 
 - **Individual 3HG maps.** Chen M, et al. Folding-fiducial geodesic representation for morphometric similarity networks in
   neurodegenerative disease characterization. *IEEE ISBI*, 2026.
-- **Gyral folding-based cortical similarity networks (`gleat mind`).** Chen M, Cao C, Chen T, Alhamad D, Liu T, Su L, Zhu D. Fine-scale individualized gyral
-  folding-based cortical similarity networks reveal distinct organizational patterns in Alzheimer's disease and Lewy body dementia.
-  *Imaging Neuroscience* 4:IMAG.a.1322, 2026. [doi:10.1162/IMAG.a.1322](https://doi.org/10.1162/IMAG.a.1322)
-- **MIND.** Sebenius I, et al. Robust estimation of cortical similarity networks from brain MRI. *Nature Neuroscience* 26:1461–1471,
-  2023.
+- **Gyral folding-based cortical similarity networks (`gleat mind`).** Chen M, Cao C, Chen T, Alhamad D, Liu T, Su L, Zhu D.
+  Fine-scale individualized gyral folding-based cortical similarity networks reveal distinct organizational patterns in Alzheimer's
+  disease and Lewy body dementia. *Imaging Neuroscience* 4:IMAG.a.1322, 2026. [doi:10.1162/IMAG.a.1322](https://doi.org/10.1162/IMAG.a.1322)
 
 GLEAT also builds on the following methods:
 
 - **3HGs.** Li K, et al. Gyral folding pattern analysis via surface profiling. *NeuroImage* 52(4):1202–1214, 2010.
 - **Gyral peaks**, if you use `--peaks`. Zhang S, Zhang T, He Z, Li X, Zhang L, Zhu D, Jiang X, Liu T, Han J, Guo L. Gyral peaks and
   patterns in human brains. *Cerebral Cortex* 33(11):6708–6722, 2023. [doi:10.1093/cercor/bhac537](https://doi.org/10.1093/cercor/bhac537)
+- **MIND.** Sebenius I, et al. Robust estimation of cortical similarity networks from brain MRI. *Nature Neuroscience* 26:1461–1471,
+  2023.
 - **GyralNet.** Chen H, et al. Gyral net: a new representation of cortical folding organization. *Medical Image Analysis* 42:14–25,
   2017.
 - **MSM.** Robinson EC, et al. *NeuroImage* 100:414–426, 2014, and *NeuroImage* 167:453–465, 2018.
