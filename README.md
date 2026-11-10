@@ -291,7 +291,7 @@ participants were left out.
 <summary><b>Landmark extraction: gyral peaks</b></summary>
 
 A gyral peak is a vertex on convex cortex whose gyral height (minus the sulcal depth) is the largest within 8 mm along the surface.
-This is the definition of Zhang et al. (2022). Their code searches a 4-ring neighbourhood on the HCP 32k_fs_LR mesh, where vertices are
+This is the definition of Zhang et al. (2023). Their code searches a 4-ring neighbourhood on the HCP 32k_fs_LR mesh, where vertices are
 about 2 mm apart. GLEAT uses a radius in millimetres instead, because a ring count covers less cortex on a denser mesh. On one
 participant, a 4-ring search found 441, 621 and 927 peaks on the FreeSurfer, CIVET and BrainSuite surfaces.
 
@@ -405,8 +405,8 @@ If you use the following parts of GLEAT, please also cite:
 GLEAT also builds on the following methods:
 
 - **3HGs.** Li K, et al. Gyral folding pattern analysis via surface profiling. *NeuroImage* 52(4):1202–1214, 2010.
-- **Gyral peaks**, if you use `--peaks`. Zhang S, et al. Gyral peaks: novel gyral landmarks in developing macaque brains. *Human Brain
-  Mapping* 43(15):4540–4555, 2022.
+- **Gyral peaks**, if you use `--peaks`. Zhang S, Zhang T, He Z, Li X, Zhang L, Zhu D, Jiang X, Liu T, Han J, Guo L. Gyral peaks and
+  patterns in human brains. *Cerebral Cortex* 33(11):6708–6722, 2023. [doi:10.1093/cercor/bhac537](https://doi.org/10.1093/cercor/bhac537)
 - **GyralNet.** Chen H, et al. Gyral net: a new representation of cortical folding organization. *Medical Image Analysis* 42:14–25,
   2017.
 - **MSM.** Robinson EC, et al. *NeuroImage* 100:414–426, 2014, and *NeuroImage* 167:453–465, 2018.

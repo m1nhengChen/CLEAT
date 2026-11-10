@@ -2,7 +2,7 @@
 
 A vertex is a gyral peak if it lies on convex cortex and its gyral height
 (-sulcal depth) is the largest of all vertices within a geodesic radius
-(default 8 mm) around it. This follows the definition of Zhang et al. (2022),
+(default 8 mm) around it. This follows the definition of Zhang et al. (2023),
 whose reference implementation searches a 4-ring neighbourhood on the HCP
 32k_fs_LR mesh (about 2 mm vertex spacing). GLEAT uses a radius in millimetres
 instead, so that the result does not depend on the mesh resolution.
@@ -15,8 +15,8 @@ reference implementation used HCP fs_LR data, where both are multiplied by -1.
 
 References
 ----------
-Zhang, S. et al. Gyral peaks: Novel gyral landmarks in developing macaque brains.
-Hum. Brain Mapp. 43, 4540-4555 (2022).
+Zhang, S. et al. Gyral peaks and patterns in human brains. Cereb. Cortex 33,
+6708-6722 (2023). https://doi.org/10.1093/cercor/bhac537
 """
 
 from __future__ import annotations
