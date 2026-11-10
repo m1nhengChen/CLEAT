@@ -7,6 +7,8 @@
 
 <h1 align="center">Gyral Landmark Extraction and Analysis Toolbox (GLEAT)</h1>
 
+<p align="center"><i>Three-hinge gyri from any cortical surface, from one participant to a population</i></p>
+
 <p align="center">
   <a href="https://hub.docker.com/r/cmh970938523/gleat/tags"><img src="https://img.shields.io/badge/docker-gleat-brightgreen.svg?logo=docker&style=flat" alt="Docker"></a>
   <a href="https://hub.docker.com/r/cmh970938523/gleat"><img src="https://img.shields.io/docker/pulls/cmh970938523/gleat.svg" alt="Docker pulls"></a>
@@ -28,21 +30,23 @@ reuse the curvature, sulcal depth, cortex mask or correspondence of the reconstr
 itself. The 3HGs are mapped to fsaverage, where GLEAT turns them into individual maps, population densities, template zones and
 similarity networks.
 
+<p align="center">
+  <img src="docs/assets/overview.png" alt="Example outputs of GLEAT" width="100%">
+</p>
+<p align="center"><sub>Left hemisphere of one HCP participant (FreeSurfer reconstruction). Made with <code>docs/make_figures.py</code>.</sub></p>
+
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/assets/example_native.png" alt="Gyral skeleton and 3HGs"></td>
-    <td align="center" width="25%"><img src="docs/assets/example_map.png" alt="Individual 3HG map"></td>
-    <td align="center" width="25%"><img src="docs/assets/example_template.png" alt="HCP-YA template zones"></td>
-    <td align="center" width="25%"><img src="docs/assets/example_mind.png" alt="3HG MIND matrix"></td>
+    <td width="33%" valign="top"><b>Any reconstruction</b><br><sub>FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite, or a plain mesh file.</sub></td>
+    <td width="33%" valign="top"><b>Same physical scale</b><br><sub>Every surface is remeshed to 0.89 mm before GyralNet runs, whatever its original resolution.</sub></td>
+    <td width="33%" valign="top"><b>fsaverage correspondence</b><br><sub>FreeSurfer spherical registration followed by MSMSulc, as in the HCP pipelines.</sub></td>
   </tr>
   <tr>
-    <td align="center"><sub>Gyral skeleton and 3HGs on the participant's own surface</sub></td>
-    <td align="center"><sub>Individual 3HG map on fsaverage</sub></td>
-    <td align="center"><sub>Zones and seeds of the released HCP-YA template</sub></td>
-    <td align="center"><sub>3HG morphometric similarity network</sub></td>
+    <td valign="top"><b>Maps and density</b><br><sub>Individual 3HG maps, their similarity, and population 3HG density.</sub></td>
+    <td valign="top"><b>Population template</b><br><sub>142 and 141 zones per hemisphere from 1027 HCP Young Adult participants.</sub></td>
+    <td valign="top"><b>Similarity networks</b><br><sub>3HG MIND networks from any per-vertex features.</sub></td>
   </tr>
 </table>
-<p align="center"><sub>Outputs for the left hemisphere of one HCP participant (FreeSurfer reconstruction). Made with <code>docs/make_figures.py</code>.</sub></p>
 
 ## How it works
 
@@ -67,8 +71,9 @@ Docker is the easiest way to run GLEAT. The image includes:
 - Connectome Workbench 2.1.0;
 - MSM HOCR v3.
 
-FreeSurfer needs a license file, which is free ([register here](https://surfer.nmr.mgh.harvard.edu/registration.html)). The image does
-not contain one.
+> [!NOTE]
+> FreeSurfer needs a license file, which is free ([register here](https://surfer.nmr.mgh.harvard.edu/registration.html)). The image
+> does not contain one. Mount yours at `/license.txt`.
 
 ```bash
 docker pull cmh970938523/gleat:1.0.0
@@ -351,7 +356,12 @@ python tests/test_reproduce.py OUTDIR [--docker cmh970938523/gleat:1.0.0]
 
 ## Citation
 
-The paper on GLEAT is in preparation. Until it is out, please cite this repository.
+If you use GLEAT, please cite:
+
+> Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu D. Three-hinge gyri in the human cerebral cortex: test–retest reliability,
+> individual specificity, and population-level reproducibility. In preparation, 2026.
+
+GitHub's "Cite this repository" button gives the same reference from [`CITATION.cff`](CITATION.cff).
 
 If you use the following parts of GLEAT, please also cite:
 
@@ -377,12 +387,12 @@ GLEAT also builds on the following methods:
 <summary><b>BibTeX</b></summary>
 
 ```bibtex
-@misc{gleat,
-  title        = {{GLEAT}: Gyral Landmark Extraction and Analysis Toolbox},
-  author       = {Chen, Minheng},
-  year         = {2026},
-  version      = {1.0.0},
-  howpublished = {\url{https://github.com/m1nhengChen/GLEAT}}
+@article{chen2026threehinge,
+  title   = {Three-Hinge Gyri in the Human Cerebral Cortex: Test--Retest Reliability, Individual Specificity, and
+             Population-Level Reproducibility},
+  author  = {Chen, Minheng and Chen, Tong and Cheng, Jiale and Dong, Xiuyu and Liu, Tianming and Li, Gang and Zhu, Dajiang},
+  year    = {2026},
+  note    = {In preparation}
 }
 
 @article{chen2026finescale,
@@ -415,8 +425,9 @@ The GLEAT code is under the [MIT License](LICENSE). `gleat/gyralnet.py` is adapt
 
 The third-party software and data keep their own licenses. Full texts are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-**MSM may only be used for non-commercial research, so the Docker image may only be used for non-commercial research too.**
-`gleat run --no-register` does not use MSM.
+> [!IMPORTANT]
+> MSM may only be used for non-commercial research, so the Docker image may only be used for non-commercial research too.
+> `gleat run --no-register` does not use MSM.
 
 <details>
 <summary><b>Third-party components</b></summary>

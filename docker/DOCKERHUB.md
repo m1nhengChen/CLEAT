@@ -89,7 +89,7 @@ GLEAT's own code is released under the **MIT** license. The bundled third-party 
 
 ## Citation
 
-If you use GLEAT, please cite the accompanying paper, together with:
+If you use GLEAT, please cite Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu D. *Three-hinge gyri in the human cerebral cortex: test–retest reliability, individual specificity, and population-level reproducibility* (in preparation, 2026), together with:
 
 * GyralNet: Chen et al., *Medical Image Analysis* 2017.
 * The 3HG definition: Li et al., *NeuroImage* 2010.

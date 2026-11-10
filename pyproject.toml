@@ -8,6 +8,10 @@ version = "1.0.0"
 description = "GLEAT - Gyral Landmark Extraction and Analysis Toolbox: three-hinge gyral (3HG) landmarks from white surfaces of any cortical reconstruction package"
 requires-python = ">=3.8"
 license = {text = "MIT"}
+authors = [
+    {name = "Minheng Chen"}, {name = "Tong Chen"}, {name = "Jiale Cheng"}, {name = "Xiuyu Dong"},
+    {name = "Tianming Liu"}, {name = "Gang Li"}, {name = "Dajiang Zhu"},
+]
 dependencies = ["numpy>=1.22,<2.0", "scipy>=1.9", "nibabel>=4", "networkx>=2.8", "vtk>=9.2", "pyvista>=0.40"]
 
 [project.urls]

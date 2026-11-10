@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use GLEAT, please cite the paper below."
+title: "GLEAT: Gyral Landmark Extraction and Analysis Toolbox"
+version: 1.0.0
+date-released: 2026-11-09
+license: MIT
+repository-code: "https://github.com/m1nhengChen/GLEAT"
+keywords:
+  - three-hinge gyri
+  - cortical folding
+  - landmarks
+  - neuroimaging
+authors: &authors
+  - family-names: Chen
+    given-names: Minheng
+    orcid: "https://orcid.org/0009-0009-3926-9289"
+    affiliation: "Department of Computer Science and Engineering, University of Texas at Arlington"
+  - family-names: Chen
+    given-names: Tong
+    affiliation: "Department of Computer Science and Engineering, University of Texas at Arlington"
+  - family-names: Cheng
+    given-names: Jiale
+    affiliation: "Department of Radiology and Biomedical Research Imaging Center, University of North Carolina at Chapel Hill"
+  - family-names: Dong
+    given-names: Xiuyu
+    affiliation: "Department of Radiology and Biomedical Research Imaging Center, University of North Carolina at Chapel Hill"
+  - family-names: Liu
+    given-names: Tianming
+    affiliation: "School of Computing, University of Georgia"
+  - family-names: Li
+    given-names: Gang
+    affiliation: "Department of Radiology and Biomedical Research Imaging Center, University of North Carolina at Chapel Hill"
+  - family-names: Zhu
+    given-names: Dajiang
+    affiliation: "Department of Computer Science and Engineering, University of Texas at Arlington"
+preferred-citation:
+  type: article
+  title: "Three-Hinge Gyri in the Human Cerebral Cortex: Test–Retest Reliability, Individual Specificity, and Population-Level Reproducibility"
+  authors: *authors
+  year: 2026
+  status: in-preparation

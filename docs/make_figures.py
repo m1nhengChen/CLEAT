@@ -101,6 +101,26 @@ def zone_colours(labels: np.ndarray, faces: np.ndarray) -> np.ndarray:
     return colour
 
 
+def overview(out: str) -> None:
+    """Combine the four example figures into one strip of equal height with captions."""
+    names = ["example_native", "example_map", "example_template", "example_mind"]
+    captions = ["Gyral skeleton and 3HGs\non the participant's surface", "Individual 3HG map\non fsaverage",
+                "Released HCP-YA template\nzones and seeds", "3HG morphometric\nsimilarity network"]  # fmt: skip
+    images = [plt.imread(os.path.join(out, f"{n}.png")) for n in names]
+    widths = [im.shape[1] / im.shape[0] for im in images]
+    fig = plt.figure(figsize=(sum(widths) * 2.2 + 1.2, 2.9), dpi=200)
+    x = 0.01
+    total = sum(widths) * 2.2 + 1.2
+    for im, w, cap in zip(images, widths, captions):
+        ax = fig.add_axes([x, 0.24, w * 2.2 / total, 0.74])
+        ax.imshow(im)
+        ax.axis("off")
+        fig.text(x + w * 2.2 / total / 2, 0.19, cap, ha="center", va="top", color=INK, fontsize=9, linespacing=1.3)
+        x += (w * 2.2 + 0.3) / total
+    fig.savefig(os.path.join(out, "overview.png"), transparent=True)
+    plt.close(fig)
+
+
 def main() -> None:
     """Render the four example figures."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -155,6 +175,8 @@ def main() -> None:
     cb.ax.tick_params(colors=INK, labelsize=8, length=2)
     cb.set_label("MIND similarity", color=INK, fontsize=10)
     fig.savefig(os.path.join(a.out, "example_mind.png"), transparent=True, bbox_inches="tight")
+    plt.close(fig)
+    overview(a.out)
     print("figures written to", a.out)
 
 
