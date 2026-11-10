@@ -121,6 +121,8 @@ done
 
 Without Docker, the same run is `gleat run --surf sub-01/surf/lh.white --hemi lh --out sub-01/gleat --peaks`.
 
+A hemisphere takes about 30 to 60 minutes on one core, most of it in registration; with `--no-register` it takes a few minutes.
+
 ### Combine participants
 
 Once several participants are done (one acquisition each), combine their fsaverage landmarks. The same commands take 3HGs
@@ -259,6 +261,23 @@ A 3HG is a skeleton vertex where three or more branches meet. Results are mapped
 </details>
 
 <details>
+<summary><b>Landmark extraction: gyral peaks</b></summary>
+
+A gyral peak is a vertex on convex cortex whose gyral height (minus the sulcal depth) is the largest within 8 mm along the surface.
+This is the definition of Zhang et al. (2023). Their code searches a 4-ring neighbourhood on the HCP 32k_fs_LR mesh, where vertices are
+about 2 mm apart. GLEAT uses a radius in millimetres instead, because a ring count covers less cortex on a denser mesh. On one
+participant, a 4-ring search found 441, 621 and 927 peaks on the FreeSurfer, CIVET and BrainSuite surfaces.
+
+The search runs on the same 0.89 mm mesh as GyralNet, with the same curvature and sulcal depth. The peaks are then moved to the nearest
+input vertex. Running the search on the input mesh would count some peaks several times: the sulcal depth comes from the coarser
+mesh, so neighbouring input vertices can share exactly the same value.
+
+Group maps and templates of gyral peaks use the same commands as for 3HGs. Give `gleat density` or `gleat template build` a list of
+`lh.peak.fsaverage.txt` files.
+
+</details>
+
+<details>
 <summary><b>Landmark maps, density and template</b></summary>
 
 These steps take any list of fsaverage landmarks, 3HGs or gyral peaks. They are written below for 3HGs.
@@ -288,23 +307,6 @@ participants were left out.
 </details>
 
 <details>
-<summary><b>Landmark extraction: gyral peaks</b></summary>
-
-A gyral peak is a vertex on convex cortex whose gyral height (minus the sulcal depth) is the largest within 8 mm along the surface.
-This is the definition of Zhang et al. (2023). Their code searches a 4-ring neighbourhood on the HCP 32k_fs_LR mesh, where vertices are
-about 2 mm apart. GLEAT uses a radius in millimetres instead, because a ring count covers less cortex on a denser mesh. On one
-participant, a 4-ring search found 441, 621 and 927 peaks on the FreeSurfer, CIVET and BrainSuite surfaces.
-
-The search runs on the same 0.89 mm mesh as GyralNet, with the same curvature and sulcal depth. The peaks are then moved to the nearest
-input vertex. Running the search on the input mesh would count some peaks several times: the sulcal depth comes from the coarser
-mesh, so neighbouring input vertices can share exactly the same value.
-
-Group maps and templates of gyral peaks use the same commands as for 3HGs. Give `gleat density` or `gleat template build` a list of
-`lh.peak.fsaverage.txt` files.
-
-</details>
-
-<details>
 <summary><b>3HG MIND networks</b></summary>
 
 **Nodes.** Each 3HG becomes a node made of the surface vertices within 5 mesh edges (or within `--radius` mm).
@@ -324,48 +326,17 @@ per-vertex files as `--feature name=LH_FILE,RH_FILE`.
 
 </details>
 
-## Run time
-
-One hemisphere takes 30 to 70 minutes on a single core, almost all of it in registration. In our tests:
-
-| Surface | Time |
-|---|---|
-| FreeSurfer | 31 minutes |
-| CIVET | 39 minutes (denser mesh) |
-| BrainSuite | 69 minutes (denser mesh) |
-
-With `--no-register`, a run takes a few minutes.
-
-GLEAT uses one thread, so run hemispheres and participants in parallel. The Docker image is 1.5 GB and built for `linux/amd64`.
-
-## Checking the results
-
-GLEAT is for research. It is not a medical device.
-
-**Registration.** Look at `sulc_r_vs_fsaverage` in `lh.report.json`. This is the correlation between the participant's registered
-sulcal depth and that of fsaverage; it is usually between 0.65 and 0.80. GLEAT prints a warning when it is low. A low value almost
-always means one of three things:
-
-- the wrong `--hemi`;
-- a mirrored surface;
-- a surface not in millimetres.
-
-**Skeleton.** For surfaces with reconstruction errors, open `lh.white.prepared.vtk` and `lh.skeleton.vtk` in ParaView and look at the
-skeleton.
-
-<details>
-<summary><b>Troubleshooting</b></summary>
+## Troubleshooting
 
 | Problem | What to do |
 |---|---|
 | `gleat check` says `MISSING / does not start` | The program is not found or a library is missing (for example `libopenblas` for `msm`). Fix `LD_LIBRARY_PATH` or use Docker |
 | `FreeSurfer license ... MISSING` | Mount the license at `/license.txt` in Docker, or set `FS_LICENSE` |
 | `KeyError: getpwuid` with `--user` in your own image | Set `USER` and `HOME` in the image, as the released image does |
-| Warning about a low `sulc_r_vs_fsaverage` | Check `--hemi`, mirroring and units |
+| Warning about a low `sulc_r_vs_fsaverage` in `lh.report.json` (usually 0.65–0.80) | Check `--hemi`, that the surface is not mirrored, and that it is in millimetres |
 | CIVET surface registers badly | Add `--xfm` |
 | Many 3HGs along the medial wall with `--no-register` | Pass a cortex mask with `--cortex` |
 
-</details>
 
 ## Reproducibility
 
@@ -451,7 +422,7 @@ GLEAT also builds on the following methods:
 
 ## License
 
-The GLEAT code is under the [MIT License](LICENSE). `gleat/gyralnet.py` is adapted from the GyralNet implementation of Chen et al.
+GLEAT is research software and is not intended for clinical use. The GLEAT code is under the [MIT License](LICENSE). `gleat/gyralnet.py` is adapted from the GyralNet implementation of Chen et al.
 (2017) and is still credited to its authors.
 
 The third-party software and data keep their own licenses. Full texts are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
