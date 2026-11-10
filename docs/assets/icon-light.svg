@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150" role="img" aria-label="GLEAT">
+  <title>GLEAT</title>
+  <circle cx="75" cy="75" r="66" fill="#3D5A98" fill-opacity="0.08"/>
+  <g fill="none" stroke="#3D5A98" stroke-width="11" stroke-linecap="round">
+    <path d="M75 75 C 71 54, 82 36, 75 15"/>
+    <path d="M75 75 C 56 85, 41 83, 21 103"/>
+    <path d="M75 75 C 94 88, 106 103, 128 110"/>
+  </g>
+  <g fill="none" stroke="#3D5A98" stroke-width="6" stroke-linecap="round" stroke-opacity="0.55">
+    <path d="M77 40 C 90 34, 98 26, 104 16"/>
+    <path d="M45 88 C 40 100, 42 112, 36 124"/>
+  </g>
+  <circle cx="75" cy="75" r="14" fill="#C2583D" stroke="#FFFFFF" stroke-width="4"/>
+</svg>
