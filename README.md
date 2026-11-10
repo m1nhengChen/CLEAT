@@ -35,14 +35,14 @@ reconstruction pipelines.
 
 <table>
   <tr>
-    <td width="33%" valign="top"><b>Two gyral landmarks</b><br><sub>3HGs from the gyral skeleton, and gyral peaks as local maxima of gyral height.</sub></td>
-    <td width="33%" valign="top"><b>Any reconstruction</b><br><sub>FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite or a plain mesh file.</sub></td>
-    <td width="33%" valign="top"><b>Common space</b><br><sub>FreeSurfer spherical registration followed by MSMSulc, as in the HCP pipelines.</sub></td>
+    <td width="33%" valign="top"><b>Two gyral landmarks</b><br>3HGs from the gyral skeleton, and gyral peaks as local maxima of gyral height.</td>
+    <td width="33%" valign="top"><b>Any reconstruction</b><br>FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite or a plain mesh file.</td>
+    <td width="33%" valign="top"><b>Common space</b><br>FreeSurfer spherical registration followed by MSMSulc, as in the HCP pipelines.</td>
   </tr>
   <tr>
-    <td valign="top"><b>Maps and density</b><br><sub>Individual landmark maps, their similarity, and population density.</sub></td>
-    <td valign="top"><b>Population template</b><br><sub>A released 3HG template from 1,027 young adults, or your own for either landmark.</sub></td>
-    <td valign="top"><b>Similarity networks</b><br><sub>Morphometric similarity networks with 3HGs as nodes.</sub></td>
+    <td valign="top"><b>Maps and density</b><br>Individual landmark maps, their similarity, and population density.</td>
+    <td valign="top"><b>Population template</b><br>A released 3HG template from 1,027 young adults, or your own for either landmark.</td>
+    <td valign="top"><b>Similarity networks</b><br>Morphometric similarity networks with 3HGs as nodes.</td>
   </tr>
 </table>
 

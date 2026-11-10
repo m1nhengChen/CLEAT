@@ -6,8 +6,8 @@ Usage::
 
 ``OUT_DIR`` is a ``gleat run`` output directory (left hemisphere), ``PREFIX`` the
 ``--out`` prefix of a left-hemisphere ``gleat mind`` run. fsaverage
-is read from ``$FREESURFER_HOME/subjects/fsaverage``. Images are written with a
-transparent background so that they suit light and dark page themes.
+is read from ``$FREESURFER_HOME/subjects/fsaverage``. The README figures have a white
+background.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from gleat import template as templates
 
 TERRACOTTA = "#C2583D"
 PEAK_BLUE = "#3D5A98"
-INK = "#8B949E"  # mid grey: legible on light and dark backgrounds
+INK = "#24292F"  # near-black text on a white background
 GYRUS, SULCUS = np.array([0.93, 0.90, 0.86]), np.array([0.60, 0.65, 0.71])
 SULC = matplotlib.colors.LinearSegmentedColormap.from_list("sulc", ["#F2E3C2", "#C9B28A", "#7F8FA6", "#3E4C63"])
 SEQ = matplotlib.colors.LinearSegmentedColormap.from_list("seq", ["#F4EFE9", "#E9A58C", TERRACOTTA, "#6E2412"])
@@ -138,11 +138,11 @@ def pipeline_figure(out: str, run: str, v, f, sulc, skeleton, hg, peaks, infl, i
         ax.imshow(im)
         ax.axis("off")
         cx = x + w * 2.0 / total / 2
-        fig.text(cx, 0.13, steps[k][0], ha="center", va="top", color=INK, fontsize=9.5)
+        fig.text(cx, 0.13, steps[k][0], ha="center", va="top", color=INK, fontsize=11)
         if k >= 3:  # colour key for the landmarks
             for dx, colour, name in ((-0.62, TERRACOTTA, "3HG"), (-0.02, PEAK_BLUE, "gyral peak")):
                 fig.text(cx + dx / total, 0.035, "\u25cf", ha="left", va="center", color=colour, fontsize=9)
-                fig.text(cx + (dx + 0.15) / total, 0.035, name, ha="left", va="center", color=INK, fontsize=8)
+                fig.text(cx + (dx + 0.15) / total, 0.035, name, ha="left", va="center", color=INK, fontsize=9.5)
         x += w * 2.0 / total
         if k < len(images) - 1:
             fig.patches.append(
@@ -150,7 +150,7 @@ def pipeline_figure(out: str, run: str, v, f, sulc, skeleton, hg, peaks, infl, i
                                               head_length=0.1 / total, length_includes_head=True, color=INK, transform=fig.transFigure)
             )  # fmt: skip
         x += gap / total
-    fig.savefig(os.path.join(out, "pipeline.png"), transparent=True)
+    fig.savefig(os.path.join(out, "pipeline.png"), facecolor="white")
     plt.close(fig)
     for p in paths:
         os.remove(p)
@@ -180,9 +180,9 @@ def overview(out: str) -> None:
         ax = fig.add_axes([x, 0.15, w * 2.2 / total, 0.83])
         ax.imshow(im)
         ax.axis("off")
-        fig.text(x + w * 2.2 / total / 2, 0.1, cap, ha="center", va="top", color=INK, fontsize=9, linespacing=1.3)
+        fig.text(x + w * 2.2 / total / 2, 0.1, cap, ha="center", va="top", color=INK, fontsize=11)
         x += (w * 2.2 + 0.3) / total
-    fig.savefig(os.path.join(out, "overview.png"), transparent=True)
+    fig.savefig(os.path.join(out, "overview.png"), facecolor="white")
     plt.close(fig)
 
 
@@ -246,7 +246,7 @@ def main() -> None:
     cb.outline.set_visible(False)
     cb.ax.tick_params(colors=INK, labelsize=8, length=2)
     cb.set_label("MIND similarity", color=INK, fontsize=10)
-    fig.savefig(os.path.join(a.out, "example_mind.png"), transparent=True, bbox_inches="tight")
+    fig.savefig(os.path.join(a.out, "example_mind.png"), facecolor="white", bbox_inches="tight")
     plt.close(fig)
     overview(a.out)
     print("figures written to", a.out)
