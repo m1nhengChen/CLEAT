@@ -318,22 +318,6 @@ per-vertex files as `--feature name=LH_FILE,RH_FILE`.
 | Many 3HGs along the medial wall with `--no-register` | Pass a cortex mask with `--cortex` |
 
 
-## Reproducibility
-
-The same input always gives the same 3HGs.
-
-In our study, GLEAT produced:
-
-- the fsaverage 3HGs of HCP-YA, Kirby21 and OASIS-1;
-- the FreeSurfer, CIVET and BrainSuite comparison.
-
-`tests/test_reproduce.py` runs one participant from all three reconstructions and checks that the 3HGs match the study exactly. It
-needs the study data, given through `GLEAT_STUDY`.
-
-```bash
-python tests/test_reproduce.py OUTDIR [--docker cmh970938523/gleat:1.0.0]
-```
-
 ## Citation
 
 If you use GLEAT, please cite:
