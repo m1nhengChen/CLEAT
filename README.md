@@ -60,15 +60,6 @@ Docker is the easiest way to run GLEAT. The image includes:
 docker pull cmh970938523/gleat:1.0.0
 ```
 
-### Apptainer / Singularity
-
-Apptainer and Singularity can run the same image. We have not tested this route.
-
-```bash
-apptainer run --cleanenv -B license.txt:/license.txt -B /path/to/subject:/data \
-  docker://cmh970938523/gleat:1.0.0 run --surf /data/surf/lh.white --hemi lh --out /data/gleat
-```
-
 ### From source
 
 You need Python 3.8 or newer, FreeSurfer 7, `wb_command` and `msm`.
