@@ -335,13 +335,16 @@ python tests/test_reproduce.py OUTDIR [--docker cmh970938523/gleat:1.0.0]
 
 If you use GLEAT, please cite:
 
-> Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu D. Three-hinge gyri in the human cerebral cortex: test–retest reliability,
-> individual specificity, and population-level reproducibility. In preparation, 2026.
+- Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu D. Three-hinge gyri in the human cerebral cortex: test–retest reliability,
+  individual specificity, and population-level reproducibility. In preparation, 2026.
+- Chen H, Li Y, Ge F, Li G, Shen D, Liu T. Gyral net: a new representation of cortical folding organization. *Medical Image Analysis*
+  42:14–25, 2017. [doi:10.1016/j.media.2017.07.001](https://doi.org/10.1016/j.media.2017.07.001)
 
 If you use the following parts of GLEAT, please also cite:
 
-- **Individual 3HG maps.** Chen M, et al. Folding-fiducial geodesic representation for morphometric similarity networks in
-  neurodegenerative disease characterization. *IEEE ISBI*, 2026.
+- **Individual 3HG maps.** Chen M, Chen T, Cao C, Zhang J, Su L, Liu T, Zhu D. Folding-fiducial geodesic representation for
+  morphometric similarity networks in neurodegenerative disease characterization. *IEEE 23rd International Symposium on Biomedical
+  Imaging (ISBI)*, 1–4, 2026. [doi:10.1109/ISBI61048.2026.11515351](https://doi.org/10.1109/ISBI61048.2026.11515351)
 - **Gyral folding-based cortical similarity networks (`gleat mind`).** Chen M, Cao C, Chen T, Alhamad D, Liu T, Su L, Zhu D.
   Fine-scale individualized gyral folding-based cortical similarity networks reveal distinct organizational patterns in Alzheimer's
   disease and Lewy body dementia. *Imaging Neuroscience* 4:IMAG.a.1322, 2026. [doi:10.1162/IMAG.a.1322](https://doi.org/10.1162/IMAG.a.1322)
@@ -353,8 +356,6 @@ GLEAT also builds on the following methods:
   patterns in human brains. *Cerebral Cortex* 33(11):6708–6722, 2023. [doi:10.1093/cercor/bhac537](https://doi.org/10.1093/cercor/bhac537)
 - **MIND.** Sebenius I, et al. Robust estimation of cortical similarity networks from brain MRI. *Nature Neuroscience* 26:1461–1471,
   2023.
-- **GyralNet.** Chen H, et al. Gyral net: a new representation of cortical folding organization. *Medical Image Analysis* 42:14–25,
-  2017.
 - **MSM.** Robinson EC, et al. *NeuroImage* 100:414–426, 2014, and *NeuroImage* 167:453–465, 2018.
 - **FreeSurfer.** Fischl B. FreeSurfer. *NeuroImage* 62(2):774–781, 2012.
 - **HCP Pipelines.** Glasser MF, et al. The minimal preprocessing pipelines for the Human Connectome Project. *NeuroImage*
@@ -383,13 +384,24 @@ GLEAT also builds on the following methods:
   doi     = {10.1162/IMAG.a.1322}
 }
 
+@article{chen2017gyralnet,
+  title   = {Gyral net: A new representation of cortical folding organization},
+  author  = {Chen, Hanbo and Li, Yujie and Ge, Fangfei and Li, Gang and Shen, Dinggang and Liu, Tianming},
+  journal = {Medical Image Analysis},
+  volume  = {42},
+  pages   = {14--25},
+  year    = {2017},
+  doi     = {10.1016/j.media.2017.07.001}
+}
+
 @inproceedings{chen2026folding,
-  title     = {Folding-fiducial geodesic representation for morphometric similarity networks in neurodegenerative
-               disease characterization},
-  author    = {Chen, Minheng and others},
+  title     = {Folding-Fiducial Geodesic Representation for Morphometric Similarity Networks in Neurodegenerative
+               Disease Characterization},
+  author    = {Chen, Minheng and Chen, Tong and Cao, Chao and Zhang, Jing and Su, Li and Liu, Tianming and Zhu, Dajiang},
   booktitle = {2026 IEEE 23rd International Symposium on Biomedical Imaging (ISBI)},
-  publisher = {IEEE},
-  year      = {2026}
+  pages     = {1--4},
+  year      = {2026},
+  doi       = {10.1109/ISBI61048.2026.11515351}
 }
 ```
 

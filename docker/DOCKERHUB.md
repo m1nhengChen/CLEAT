@@ -97,5 +97,5 @@ If you use GLEAT, please cite Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu 
 * Gyral peaks (when you use `--peaks`): Zhang et al., *Cerebral Cortex* 2023 (https://doi.org/10.1093/cercor/bhac537).
 * FreeSurfer: Fischl, *NeuroImage* 2012.
 * The HCP Pipelines: Glasser et al., *NeuroImage* 2013.
-* Individual 3HG maps: Chen et al., *IEEE ISBI* 2026.
+* Individual 3HG maps: Chen et al., *IEEE ISBI* 2026 (https://doi.org/10.1109/ISBI61048.2026.11515351).
 * Gyral folding-based cortical similarity networks (when you use `gleat mind`): Chen et al., *Imaging Neuroscience* 2026 (https://doi.org/10.1162/IMAG.a.1322); the MIND method: Sebenius et al., *Nature Neuroscience* 2023.

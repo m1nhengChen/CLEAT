@@ -23,7 +23,8 @@ References
 ----------
 Chen, M. et al. Folding-fiducial geodesic representation for morphometric
 similarity networks in neurodegenerative disease characterization. 2026 IEEE
-23rd International Symposium on Biomedical Imaging (ISBI). IEEE (2026).
+23rd International Symposium on Biomedical Imaging (ISBI), 1-4 (2026).
+https://doi.org/10.1109/ISBI61048.2026.11515351
 """
 
 from __future__ import annotations
