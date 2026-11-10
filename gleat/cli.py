@@ -44,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     # run: extraction, registration, map and zones of one hemisphere
-    r = sub.add_parser("run", help="extract 3HGs from one hemisphere")
+    r = sub.add_parser("run", help="extract 3HGs (and gyral peaks with --peaks) from one hemisphere")
     r.add_argument("--surf", required=True, help="white (grey/white boundary) surface of one hemisphere, coordinates in mm")
     r.add_argument("--hemi", required=True, choices=HEMIS)
     r.add_argument("--out", required=True, help="output directory")
@@ -61,27 +61,29 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--keep", action="store_true", help="keep intermediate files")
     r.add_argument("--no-maps", action="store_true", help="do not write the 3HG map and the template zones")
     r.add_argument("--template", default="hcpya", help="template for zone assignment: hcpya (released) or a template .npz")
+    r.add_argument("--peaks", action="store_true", help="also extract gyral peaks")
+    r.add_argument("--peak-radius", type=float, default=8.0, help="gyral-peak neighbourhood radius in mm (default 8)")
 
     # map / density / similarity on fsaverage
-    m = sub.add_parser("map", help="individual 3HG map on fsaverage")
-    m.add_argument("--ids", required=True, help="<hemi>.3hg.fsaverage.txt")
+    m = sub.add_parser("map", help="individual landmark map on fsaverage")
+    m.add_argument("--ids", required=True, help="<hemi>.3hg.fsaverage.txt or <hemi>.peak.fsaverage.txt")
     m.add_argument("--hemi", required=True, choices=HEMIS)
     m.add_argument("--out", required=True, help=".shape.gii, .func.gii, .mgh/.mgz, .npy or FreeSurfer curv")
     m.add_argument("--sigma", type=float, default=2.0, help="kernel width (mm; default 2)")
 
-    d = sub.add_parser("density", help="population 3HG density (3HGs per mm2 per participant)")
+    d = sub.add_parser("density", help="population landmark density (landmarks per mm2 per participant)")
     d.add_argument("--ids-list", required=True)
     d.add_argument("--hemi", required=True, choices=HEMIS)
     d.add_argument("--out", required=True)
     d.add_argument("--sigma", type=float, default=2.0, help="kernel width (mm; default 2)")
 
-    s = sub.add_parser("similarity", help="Pearson correlation of the 3HG maps of two 3HG sets")
+    s = sub.add_parser("similarity", help="Pearson correlation of the maps of two landmark sets")
     s.add_argument("--ids", nargs=2, required=True)
     s.add_argument("--hemi", required=True, choices=HEMIS)
     s.add_argument("--sigma", type=float, default=2.0, help="kernel width (mm; default 2)")
 
     # template build / assign
-    t = sub.add_parser("template", help="build a 3HG zone template or assign 3HGs to one")
+    t = sub.add_parser("template", help="build a landmark zone template or assign landmarks to one")
     tsub = t.add_subparsers(dest="tcmd", required=True)
     tb = tsub.add_parser("build", help="build a template from a population")
     tb.add_argument("--ids-list", required=True)
@@ -247,7 +249,7 @@ def main(argv: list | None = None) -> None:
         from .pipeline import run
 
         run(a.surf, a.hemi, a.out, fmt=a.format, xfm=a.xfm, cortex=a.cortex, register=not a.no_register, keep=a.keep,
-            maps_and_zones=not a.no_maps, template=a.template)  # fmt: skip
+            maps_and_zones=not a.no_maps, template=a.template, peaks=a.peaks, peak_radius=a.peak_radius)  # fmt: skip
 
 
 if __name__ == "__main__":

@@ -7,8 +7,6 @@
 
 <h1 align="center">Gyral Landmark Extraction and Analysis Toolbox (GLEAT)</h1>
 
-<p align="center"><i>Three-hinge gyri from any cortical surface, from one participant to a population</i></p>
-
 <p align="center">
   <a href="https://hub.docker.com/r/cmh970938523/gleat/tags"><img src="https://img.shields.io/badge/docker-gleat-brightgreen.svg?logo=docker&style=flat" alt="Docker"></a>
   <a href="https://hub.docker.com/r/cmh970938523/gleat"><img src="https://img.shields.io/docker/pulls/cmh970938523/gleat.svg" alt="Docker pulls"></a>
@@ -24,27 +22,27 @@
   <a href="#citation">Citation</a>
 </p>
 
-GLEAT finds three-hinge gyri (3HGs), the points where three gyral crests meet, on the white surface of a cortical reconstruction. It
-works with surfaces from FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite or any other triangle mesh. GLEAT does not
-reuse the curvature, sulcal depth, cortex mask or correspondence of the reconstruction package; it computes them again from the surface
-itself. The 3HGs are mapped to fsaverage, where GLEAT turns them into individual maps, population densities, template zones and
-similarity networks.
+GLEAT is a Python toolbox for studying cortical folding through gyral landmarks. It identifies three-hinge gyri (3HGs), where three
+gyral crests converge, and gyral peaks on an individual's white surface, and brings them into fsaverage space so that they can be
+compared across people. From there, GLEAT builds individual and population 3HG maps, relates each brain to a reference template derived
+from 1,027 young adults, and constructs landmark-based morphometric similarity networks. All surface features are recomputed from the
+mesh itself, so results are comparable across FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite and other
+reconstruction pipelines.
 
 <p align="center">
   <img src="docs/assets/overview.png" alt="Example outputs of GLEAT" width="100%">
 </p>
-<p align="center"><sub>Left hemisphere of one HCP participant (FreeSurfer reconstruction). Made with <code>docs/make_figures.py</code>.</sub></p>
 
 <table>
   <tr>
-    <td width="33%" valign="top"><b>Any reconstruction</b><br><sub>FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite, or a plain mesh file.</sub></td>
-    <td width="33%" valign="top"><b>Same physical scale</b><br><sub>Every surface is remeshed to 0.89 mm before GyralNet runs, whatever its original resolution.</sub></td>
-    <td width="33%" valign="top"><b>fsaverage correspondence</b><br><sub>FreeSurfer spherical registration followed by MSMSulc, as in the HCP pipelines.</sub></td>
+    <td width="33%" valign="top"><b>Two gyral landmarks</b><br><sub>3HGs from the gyral skeleton, and gyral peaks as local maxima of gyral height.</sub></td>
+    <td width="33%" valign="top"><b>Any reconstruction</b><br><sub>FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite or a plain mesh file.</sub></td>
+    <td width="33%" valign="top"><b>Common space</b><br><sub>FreeSurfer spherical registration followed by MSMSulc, as in the HCP pipelines.</sub></td>
   </tr>
   <tr>
-    <td valign="top"><b>Maps and density</b><br><sub>Individual 3HG maps, their similarity, and population 3HG density.</sub></td>
-    <td valign="top"><b>Population template</b><br><sub>142 and 141 zones per hemisphere from 1027 HCP Young Adult participants.</sub></td>
-    <td valign="top"><b>Similarity networks</b><br><sub>3HG MIND networks from any per-vertex features.</sub></td>
+    <td valign="top"><b>Maps and density</b><br><sub>Individual landmark maps, their similarity, and population density.</sub></td>
+    <td valign="top"><b>Population template</b><br><sub>A released 3HG template from 1,027 young adults, or your own for either landmark.</sub></td>
+    <td valign="top"><b>Similarity networks</b><br><sub>Morphometric similarity networks with 3HGs as nodes.</sub></td>
   </tr>
 </table>
 
@@ -54,11 +52,14 @@ similarity networks.
 flowchart LR
     A["White surface<br/><small>any package</small>"] --> B["Prepare<br/><small>component, holes, orientation</small>"]
     B --> C["Register to fsaverage<br/><small>FreeSurfer + MSMSulc</small>"]
-    C --> D["GyralNet on a 0.89 mm mesh<br/><small>skeleton and 3HGs</small>"]
-    D --> E["3HGs<br/><small>native and fsaverage</small>"]
-    E --> F["3HG maps and density"]
+    C --> D["Remesh to 0.89 mm<br/><small>curvature, sulcal depth</small>"]
+    D --> E["3HGs<br/><small>GyralNet</small>"]
+    D --> P["Gyral peaks<br/><small>with --peaks</small>"]
+    E --> F["Landmark maps and density"]
+    P --> F
     E --> G["Template zones"]
-    E --> H["3HG MIND network"]
+    P --> G
+    E --> H["3HG similarity network"]
 ```
 
 ## Installation
@@ -105,29 +106,35 @@ external program.
 
 ## Quick start
 
-### Extract 3HGs
+### Extract landmarks
 
-Run both hemispheres of a FreeSurfer subject:
+Run both hemispheres of a FreeSurfer subject. `--peaks` adds gyral peaks to the 3HGs:
 
 ```bash
 for h in lh rh; do
   docker run --rm --user $(id -u):$(id -g) \
     -v /path/to/license.txt:/license.txt:ro \
     -v /path/to/subjects/sub-01:/data \
-    cmh970938523/gleat:1.0.0 run --surf /data/surf/$h.white --hemi $h --out /data/gleat
+    cmh970938523/gleat:1.0.0 run --surf /data/surf/$h.white --hemi $h --out /data/gleat --peaks
 done
 ```
 
-Without Docker, the same run is `gleat run --surf sub-01/surf/lh.white --hemi lh --out sub-01/gleat`.
+Without Docker, the same run is `gleat run --surf sub-01/surf/lh.white --hemi lh --out sub-01/gleat --peaks`.
 
 ### Combine participants
 
-Once several participants are done (one acquisition each), combine their fsaverage 3HGs:
+Once several participants are done (one acquisition each), combine their fsaverage landmarks. The same commands take 3HGs
+(`lh.3hg.fsaverage.txt`) or gyral peaks (`lh.peak.fsaverage.txt`):
 
 ```bash
 ls subjects/*/gleat/lh.3hg.fsaverage.txt > lh_list.txt
 
 gleat density --ids-list lh_list.txt --hemi lh --out lh_density.shape.gii
+
+ls subjects/*/gleat/lh.peak.fsaverage.txt > lh_peaks.txt
+gleat density --ids-list lh_peaks.txt --hemi lh --out lh_peak_density.shape.gii
+gleat template build --ids-list lh_peaks.txt --hemi lh --out peak_template_lh.npz
+
 gleat similarity --ids sub-01/gleat/lh.3hg.fsaverage.txt sub-02/gleat/lh.3hg.fsaverage.txt --hemi lh
 gleat template assign --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --template hcpya --out sub-01_lh_zones.tsv
 ```
@@ -146,12 +153,12 @@ gleat mind --surf sub-01/surf/lh.white sub-01/surf/rh.white \
 
 | Command | What it does |
 |---|---|
-| `gleat run` | Extracts the 3HGs of one hemisphere and writes everything listed under [Outputs](#outputs) |
-| `gleat map` | Builds the individual 3HG map on fsaverage |
-| `gleat density` | Computes the population 3HG density, in 3HGs per mm² per participant |
-| `gleat similarity` | Computes the Pearson correlation between two 3HG maps |
+| `gleat run` | Extracts the 3HGs of one hemisphere, and the gyral peaks with `--peaks`, and writes everything listed under [Outputs](#outputs) |
+| `gleat map` | Builds an individual landmark map on fsaverage |
+| `gleat density` | Computes the population landmark density, in landmarks per mm² per participant |
+| `gleat similarity` | Computes the Pearson correlation between two landmark maps |
 | `gleat template build` | Builds a zone template from a population |
-| `gleat template assign` | Puts a participant's 3HGs into the zones of a template |
+| `gleat template assign` | Puts a participant's landmarks into the zones of a template |
 | `gleat mind` | Builds a 3HG morphometric similarity network (MIND) |
 | `gleat check` | Tests that FreeSurfer, `wb_command`, `msm` and the license can be used |
 
@@ -168,6 +175,8 @@ Every command has `--help`.
 | `--cortex FILE` | Cortex on the input vertices: a `.label`, an `.annot`, or a 0/1 mask |
 | `--no-maps` | Skip the 3HG map and the template zones |
 | `--template` | Template used for the zones. `hcpya` (default) or your own `.npz` |
+| `--peaks` | Also extract gyral peaks |
+| `--peak-radius` | Neighbourhood radius of the peak search in mm (default 8) |
 | `--keep` | Keep the intermediate files in `<out>/<hemi>.work/` |
 
 </details>
@@ -200,6 +209,7 @@ Do not use the pial or mid-thickness surface: GyralNet's curvature thresholds we
 | `lh.3hg_map.shape.gii` | Individual 3HG map on fsaverage |
 | `lh.zones.tsv` | Template zone of each 3HG (−1 if it is outside every zone) |
 | `lh.zone_counts.tsv` | Number of 3HGs in each zone |
+| `lh.peak.native.tsv`, `lh.peak.fsaverage.txt` | Gyral peaks, as for the 3HGs (only with `--peaks`) |
 | `lh.report.json` | Mesh checks, registration quality, counts, parameters and run time |
 
 `gleat mind --out PREFIX` writes two files:
@@ -231,7 +241,7 @@ The cortex mask is the fsaverage Destrieux cortex, brought back to the participa
 </details>
 
 <details>
-<summary><b>3HG extraction</b></summary>
+<summary><b>Landmark extraction: 3HGs</b></summary>
 
 The surface is first remeshed to an even 0.89 mm edge length with `mris_remesh`. This gives every GyralNet neighbourhood the same
 physical size, whatever the input resolution. Mean curvature (`mris_curvature -a 10`) and sulcal depth (`mris_inflate`) are then
@@ -249,7 +259,9 @@ A 3HG is a skeleton vertex where three or more branches meet. Results are mapped
 </details>
 
 <details>
-<summary><b>3HG maps, density and template</b></summary>
+<summary><b>Landmark maps, density and template</b></summary>
+
+These steps take any list of fsaverage landmarks, 3HGs or gyral peaks. They are written below for 3HGs.
 
 **Individual 3HG map.** D(v) = Σ exp(−g(v,h)² / 2σ²) is summed over the participant's 3HGs h.
 
@@ -270,8 +282,25 @@ D is about 1 at an isolated 3HG and NaN outside cortex. Two maps are compared wi
 **Assignment.** When a participant is assigned to a template, each 3HG takes the zone of its fsaverage vertex, if that vertex is within
 4 mm of the crown. A zone can receive no 3HG, one, or several.
 
-**Released template.** `hcpya` has 142 left and 141 right zones. It was built from 1027 HCP Young Adult participants; the 44 HCP Retest
+**Released template.** `hcpya` is a 3HG template with 142 left and 141 right zones. It was built from 1027 HCP Young Adult participants; the 44 HCP Retest
 participants were left out.
+
+</details>
+
+<details>
+<summary><b>Landmark extraction: gyral peaks</b></summary>
+
+A gyral peak is a vertex on convex cortex whose gyral height (minus the sulcal depth) is the largest within 8 mm along the surface.
+This is the definition of Zhang et al. (2022). Their code searches a 4-ring neighbourhood on the HCP 32k_fs_LR mesh, where vertices are
+about 2 mm apart. GLEAT uses a radius in millimetres instead, because a ring count covers less cortex on a denser mesh. On one
+participant, a 4-ring search found 441, 621 and 927 peaks on the FreeSurfer, CIVET and BrainSuite surfaces.
+
+The search runs on the same 0.89 mm mesh as GyralNet, with the same curvature and sulcal depth. The peaks are then moved to the nearest
+input vertex. Running the search on the input mesh would count some peaks several times: the sulcal depth comes from the coarser
+mesh, so neighbouring input vertices can share exactly the same value.
+
+Group maps and templates of gyral peaks use the same commands as for 3HGs. Give `gleat density` or `gleat template build` a list of
+`lh.peak.fsaverage.txt` files.
 
 </details>
 
@@ -376,6 +405,8 @@ If you use the following parts of GLEAT, please also cite:
 GLEAT also builds on the following methods:
 
 - **3HGs.** Li K, et al. Gyral folding pattern analysis via surface profiling. *NeuroImage* 52(4):1202–1214, 2010.
+- **Gyral peaks**, if you use `--peaks`. Zhang S, et al. Gyral peaks: novel gyral landmarks in developing macaque brains. *Human Brain
+  Mapping* 43(15):4540–4555, 2022.
 - **GyralNet.** Chen H, et al. Gyral net: a new representation of cortical folding organization. *Medical Image Analysis* 42:14–25,
   2017.
 - **MSM.** Robinson EC, et al. *NeuroImage* 100:414–426, 2014, and *NeuroImage* 167:453–465, 2018.

@@ -33,7 +33,7 @@ only and takes a few minutes.
 
 | Command | What it does |
 |---|---|
-| `run` | 3HGs of one hemisphere: native and fsaverage 3HGs, gyral skeleton, 3HG map, template zones, QC report |
+| `run` | 3HGs of one hemisphere: native and fsaverage 3HGs, gyral skeleton, 3HG map, template zones, QC report. Add `--peaks` for gyral peaks |
 | `map` | individual 3HG map on fsaverage (geodesic Gaussian, σ = 2 mm) |
 | `density` | population 3HG density (3HGs per mm² per participant) |
 | `similarity` | spatial similarity (Pearson r) of two 3HG maps |
@@ -94,6 +94,7 @@ If you use GLEAT, please cite Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu 
 * GyralNet: Chen et al., *Medical Image Analysis* 2017.
 * The 3HG definition: Li et al., *NeuroImage* 2010.
 * MSM: Robinson et al., *NeuroImage* 2014 and 2018.
+* Gyral peaks (when you use `--peaks`): Zhang et al., *Human Brain Mapping* 2022.
 * FreeSurfer: Fischl, *NeuroImage* 2012.
 * The HCP Pipelines: Glasser et al., *NeuroImage* 2013.
 * Individual 3HG maps: Chen et al., *IEEE ISBI* 2026.

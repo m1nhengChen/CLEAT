@@ -15,6 +15,8 @@ Written to ``<out>/`` with ``<hemi>`` = ``lh`` or ``rh``:
 ``<hemi>.3hg_map.shape.gii``  individual 3HG map on fsaverage (with registration)
 ``<hemi>.zones.tsv``          zone of each fsaverage 3HG in the template (with registration)
 ``<hemi>.zone_counts.tsv``    3HGs per template zone, with seed and population presence
+``<hemi>.peak.native.tsv``    gyral peaks on the prepared native mesh (with ``peaks=True``)
+``<hemi>.peak.fsaverage.txt`` gyral peaks as unique fsaverage vertices (``peaks=True``, registration)
 ``<hemi>.report.json``        preparation, registration QC, counts, parameters, version
 ============================  ==================================================================
 """
@@ -128,6 +130,8 @@ def run(
     verbose: bool = True,
     maps_and_zones: bool = True,
     template: str = "hcpya",
+    peaks: bool = False,
+    peak_radius: float = 8.0,
 ) -> dict:
     """Extract the 3HGs of one hemisphere.
 
@@ -156,6 +160,12 @@ def run(
         Write the individual 3HG map and the template zones.
     template : str, default "hcpya"
         Template for the zone assignment (released name or ``.npz`` path).
+    peaks : bool, default False
+        Also extract gyral peaks (see :mod:`gleat.peaks`). They are found on the
+        same 0.89 mm remeshed surface and with the same curvature and sulcal
+        depth as the 3HGs, then mapped to the nearest input vertex.
+    peak_radius : float, default 8.0
+        Geodesic neighbourhood radius of the gyral-peak search (mm).
 
     Returns
     -------
@@ -230,12 +240,30 @@ def run(
     with open(os.path.join(out, f"{hemi}.3hg.native.tsv"), "w") as fh:
         fh.write("vertex\tx\ty\tz\n" + "".join(f"{v}\t{V[v, 0]:.3f}\t{V[v, 1]:.3f}\t{V[v, 2]:.3f}\n" for v in hg))
     report["n_3hg_native"] = int(len(hg))
+    if peaks:
+        from scipy.spatial import cKDTree
+
+        from .peaks import gyral_peaks
+
+        remeshed = pv.read(os.path.join(gdir, "remesh", f"{hemi}_surf_features.vtk"))
+        v_r, f_r = np.asarray(remeshed.points, float), remeshed.faces.reshape(-1, 4)[:, 1:]
+        cortex_r = np.asarray(remeshed["thickness"]) > 0  # GyralNet stores the cortex mask as "thickness"
+        peak_r = gyral_peaks(v_r, f_r, np.asarray(remeshed["sulc"]), np.asarray(remeshed["curv"]), cortex_r, radius=peak_radius)
+        peak = np.unique(cKDTree(V).query(v_r[peak_r])[1])
+        with open(os.path.join(out, f"{hemi}.peak.native.tsv"), "w") as fh:
+            fh.write("vertex\tx\ty\tz\n" + "".join(f"{v}\t{V[v, 0]:.3f}\t{V[v, 1]:.3f}\t{V[v, 2]:.3f}\n" for v in peak))
+        report["n_peak_native"] = int(len(peak))
+        report["peak_radius_mm"] = peak_radius
 
     # 5. fsaverage outputs: 3HG list, individual map, template zones
     if to_fsaverage is not None:
         hg_fsaverage = np.unique(to_fsaverage[hg])
         np.savetxt(os.path.join(out, f"{hemi}.3hg.fsaverage.txt"), hg_fsaverage, fmt="%d")
         report["n_3hg_fsaverage"] = int(len(hg_fsaverage))
+        if peaks:
+            peak_fsaverage = np.unique(to_fsaverage[peak])
+            np.savetxt(os.path.join(out, f"{hemi}.peak.fsaverage.txt"), peak_fsaverage, fmt="%d")
+            report["n_peak_fsaverage"] = int(len(peak_fsaverage))
         if maps_and_zones:
             from . import maps
             from . import template as templates
@@ -258,5 +286,5 @@ def run(
     json.dump(report, open(os.path.join(out, f"{hemi}.report.json"), "w"), indent=1)
     if not keep:
         shutil.rmtree(work, ignore_errors=True)
-    log(f"{len(hg)} 3HGs; done in {report['runtime_s']:.0f} s")
+    log(f"{len(hg)} 3HGs" + (f", {len(peak)} gyral peaks" if peaks else "") + f"; done in {report['runtime_s']:.0f} s")
     return report

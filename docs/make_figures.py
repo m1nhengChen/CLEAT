@@ -29,6 +29,7 @@ from gleat import maps
 from gleat import template as templates
 
 TERRACOTTA = "#C2583D"
+PEAK_BLUE = "#3D5A98"
 INK = "#8B949E"  # mid grey: legible on light and dark backgrounds
 GYRUS, SULCUS = np.array([0.93, 0.90, 0.86]), np.array([0.60, 0.65, 0.71])
 SEQ = matplotlib.colors.LinearSegmentedColormap.from_list("seq", ["#F4EFE9", "#E9A58C", TERRACOTTA, "#6E2412"])
@@ -103,19 +104,18 @@ def zone_colours(labels: np.ndarray, faces: np.ndarray) -> np.ndarray:
 
 def overview(out: str) -> None:
     """Combine the four example figures into one strip of equal height with captions."""
-    names = ["example_native", "example_map", "example_template", "example_mind"]
-    captions = ["Gyral skeleton and 3HGs\non the participant's surface", "Individual 3HG map\non fsaverage",
-                "Released HCP-YA template\nzones and seeds", "3HG morphometric\nsimilarity network"]  # fmt: skip
+    names = ["example_native", "example_peaks", "example_map", "example_template", "example_mind"]
+    captions = ["Gyral skeleton and 3HGs", "Gyral peaks", "Individual 3HG map", "HCP-YA template", "3HG similarity network"]
     images = [plt.imread(os.path.join(out, f"{n}.png")) for n in names]
     widths = [im.shape[1] / im.shape[0] for im in images]
-    fig = plt.figure(figsize=(sum(widths) * 2.2 + 1.2, 2.9), dpi=200)
+    fig = plt.figure(figsize=(sum(widths) * 2.2 + 1.2, 2.6), dpi=200)
     x = 0.01
     total = sum(widths) * 2.2 + 1.2
     for im, w, cap in zip(images, widths, captions):
-        ax = fig.add_axes([x, 0.24, w * 2.2 / total, 0.74])
+        ax = fig.add_axes([x, 0.15, w * 2.2 / total, 0.83])
         ax.imshow(im)
         ax.axis("off")
-        fig.text(x + w * 2.2 / total / 2, 0.19, cap, ha="center", va="top", color=INK, fontsize=9, linespacing=1.3)
+        fig.text(x + w * 2.2 / total / 2, 0.1, cap, ha="center", va="top", color=INK, fontsize=9, linespacing=1.3)
         x += (w * 2.2 + 0.3) / total
     fig.savefig(os.path.join(out, "overview.png"), transparent=True)
     plt.close(fig)
@@ -139,6 +139,11 @@ def main() -> None:
     skeleton = pv.read(os.path.join(a.run, "lh.skeleton.vtk")).lines.reshape(-1, 3)[:, 1:]
     hg = np.loadtxt(os.path.join(a.run, "lh.3hg.native.tsv"), skiprows=1, usecols=0, dtype=int)
     render(taubin(v, f), f, shade_by_sulc(np.asarray(prepared["sulc"])), os.path.join(a.out, "example_native.png"), lines=skeleton, points=hg)
+    peak_file = os.path.join(a.run, "lh.peak.native.tsv")
+    if os.path.exists(peak_file):  # run with --peaks
+        peaks = np.loadtxt(peak_file, skiprows=1, usecols=0, dtype=int)
+        render(taubin(v, f), f, shade_by_sulc(np.asarray(prepared["sulc"])), os.path.join(a.out, "example_peaks.png"), points=peaks,
+               point_color=PEAK_BLUE, point_r=2.0)  # fmt: skip
 
     # 2. individual 3HG map on fsaverage
     d = nib.load(os.path.join(a.run, "lh.3hg_map.shape.gii")).darrays[0].data.astype(float)
