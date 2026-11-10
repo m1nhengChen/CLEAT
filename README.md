@@ -60,20 +60,26 @@ Docker is the easiest way to run GLEAT. The image includes:
 docker pull cmh970938523/gleat:1.0.0
 ```
 
-### From source
+### Local installation
 
-You need Python 3.8 or newer, FreeSurfer 7, `wb_command` and `msm`.
+GLEAT can also be installed with pip:
 
 ```bash
-git clone https://github.com/m1nhengChen/GLEAT.git && cd GLEAT
-pip install .
-export FREESURFER_HOME=/path/to/freesurfer FS_LICENSE=$FREESURFER_HOME/license.txt
-export WB_COMMAND=/path/to/wb_command MSM_BIN=/path/to/msm
+pip install git+https://github.com/m1nhengChen/GLEAT.git
+```
+
+It calls three programs that are installed separately: [FreeSurfer](https://surfer.nmr.mgh.harvard.edu/) 7,
+[Connectome Workbench](https://www.humanconnectome.org/software/connectome-workbench) and [MSM](https://github.com/ecr05/MSM_HOCR).
+Point GLEAT to them and check the setup:
+
+```bash
+export FREESURFER_HOME=/path/to/freesurfer
+export WB_COMMAND=/path/to/wb_command
+export MSM_BIN=/path/to/msm
 gleat check
 ```
 
-Workbench and MSM are only used for registration, so `gleat run --no-register` works with FreeSurfer alone. `gleat mind` needs no
-external program.
+Workbench and MSM are only needed for registration to fsaverage.
 
 ## Quick start
 
