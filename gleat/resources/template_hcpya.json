@@ -1,0 +1,19 @@
+{
+ "name": "hcpya",
+ "description": "3HG zone template of the HCP Young Adult template-training set",
+ "n_participants": 1027,
+ "exclusions": "the 44 HCP Retest participants",
+ "extraction": "gleat 1.0.0 (GyralNet on the white surface remeshed to 0.89 mm)",
+ "n_zones": {
+  "lh": 142,
+  "rh": 141
+ },
+ "parameters": {
+  "sigma_mm": 2.0,
+  "kernel_truncation": "3 sigma",
+  "seed_spacing_mm": 10.0,
+  "lloyd_iterations": 5,
+  "crown": "fsaverage sulc < 0 dilated 2 mm",
+  "reach_mm": 4.0
+ }
+}

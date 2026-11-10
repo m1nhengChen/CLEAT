@@ -1,0 +1,7 @@
+Connectome Workbench 2.1.0 (wb_command), redistributed unmodified from the official linux64 release
+https://www.humanconnectome.org/storage/app/media/workbench/workbench-linux64-v2.1.0.zip
+
+Copyright Washington University School of Medicine. Licensed GPLv2+; the licence text is in README.txt in this directory.
+The binary reports commit 99bf66b28572005f6419330d3f58b6262637412d (tag v2.1.0). Corresponding source code:
+https://github.com/Washington-University/workbench/tree/v2.1.0
+The release bundles further third-party libraries (e.g. ffmpeg, Qt, OpenSSL) under their own licences.

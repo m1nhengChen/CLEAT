@@ -1,0 +1,100 @@
+# GLEAT — Gyral Landmark Extraction and Analysis Toolbox
+
+Three-hinge gyral (**3HG**) landmarks, the junctions where three gyral crests meet, from the white surface of **any** cortical
+reconstruction package (FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite, or any VTK/PLY/OBJ/GIFTI mesh). All
+GyralNet inputs are recomputed from the surface geometry, so the result does not depend on the software that produced the surface.
+
+* **Extraction:** GyralNet runs on the surface after remeshing to a uniform 0.89 mm.
+* **Registration to fsaverage:** a FreeSurfer spherical initialisation, then MSMSulc (MSM HOCR, strain-based).
+* **Analysis:** individual 3HG maps, population 3HG density, the HCP-YA 3HG population template (1027 participants), and 3HG
+  morphometric similarity networks (MIND).
+
+Tested: for the same participant, this image reproduces exactly the published 3HGs from FreeSurfer, CIVET and BrainSuite reconstructions.
+
+Source code: https://github.com/m1nhengChen/GLEAT
+
+## Quick start
+
+You need a free FreeSurfer license file (https://surfer.nmr.mgh.harvard.edu/registration.html). The image contains no license key.
+
+```bash
+docker pull cmh970938523/gleat:1.0.0
+
+docker run --rm --user $(id -u):$(id -g) \
+  -v /path/to/freesurfer/license.txt:/license.txt:ro \
+  -v /path/to/subject:/data \
+  cmh970938523/gleat:1.0.0 run --surf /data/surf/lh.white --hemi lh --out /data/gleat
+```
+
+Registration takes most of the time: one hemisphere needs about 30–60 min on one core. With `--no-register` the run gives native 3HGs
+only and takes a few minutes.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `run` | 3HGs of one hemisphere: native and fsaverage 3HGs, gyral skeleton, 3HG map, template zones, QC report |
+| `map` | individual 3HG map on fsaverage (geodesic Gaussian, σ = 2 mm) |
+| `density` | population 3HG density (3HGs per mm² per participant) |
+| `similarity` | spatial similarity (Pearson r) of two 3HG maps |
+| `template build` / `template assign` | build a 3HG zone template / assign a participant's 3HGs to the zones of a template (released: `hcpya`) |
+| `mind` | 3HG morphometric similarity network (MIND) from per-vertex features such as curv, sulc, thickness, volume and area |
+| `check` | check that FreeSurfer, wb_command, msm and the license are usable |
+
+Run `docker run --rm cmh970938523/gleat:1.0.0 <command> --help` for the options of each command.
+
+## Inputs
+
+You need the **white** (grey/white boundary) surface of one hemisphere, in millimetres:
+
+| Package | File |
+|---|---|
+| FreeSurfer / FastSurfer | `surf/lh.white` |
+| HCP Pipelines | `T1w/Native/<sub>.L.white.native.surf.gii` |
+| fMRIPrep | `anat/*_hemi-L_white.surf.gii` |
+| CIVET | `surfaces/*_white_surface_left_*.obj`, add `--xfm transforms/linear/*_t1_tal.xfm` |
+| BrainSuite | `*.left.inner.cortex.dfs` |
+| other | `.vtk`, `.vtp`, `.ply`, `.stl`, `.obj` |
+
+## Main outputs
+
+| File | Content |
+|---|---|
+| `lh.3hg.native.tsv` | 3HGs on the native surface (vertex, x, y, z) |
+| `lh.3hg.fsaverage.txt` | 3HGs as fsaverage (ico7) vertices |
+| `lh.skeleton.vtk` | gyral skeleton |
+| `lh.3hg_map.shape.gii` | individual 3HG map on fsaverage |
+| `lh.zones.tsv`, `lh.zone_counts.tsv` | template zone of each 3HG; count per zone |
+| `lh.report.json` | preparation, registration QC (`sulc_r_vs_fsaverage`, typically 0.65–0.80), counts, parameters |
+
+## Contents
+
+* GLEAT 1.0.0 on Python 3.8 and Ubuntu 20.04.
+* FreeSurfer 7.4.1: the six programs the pipeline uses, and fsaverage.
+* Connectome Workbench 2.1.0 (`wb_command`).
+* MSM HOCR v3.
+
+## License
+
+GLEAT's own code is released under the **MIT** license. The bundled third-party software keeps its own license:
+
+* FreeSurfer: the FreeSurfer Software License Agreement. Research use only, not for clinical use.
+* Connectome Workbench: GPLv2+.
+* MSM: **non-commercial research use only**.
+* HCP Pipelines resources: BSD-3-style license.
+* The `hcpya` template: the WU-Minn HCP Open Access Data Use Terms.
+
+**Because of MSM, this image is for non-commercial research use only.** The license texts are inside the image: start with
+`/opt/gleat/THIRD_PARTY_NOTICES.md`.
+
+## Citation
+
+If you use GLEAT, please cite the accompanying paper, together with:
+
+* GyralNet: Chen et al., *Medical Image Analysis* 2017.
+* The 3HG definition: Li et al., *NeuroImage* 2010.
+* MSM: Robinson et al., *NeuroImage* 2014 and 2018.
+* FreeSurfer: Fischl, *NeuroImage* 2012.
+* The HCP Pipelines: Glasser et al., *NeuroImage* 2013.
+* Individual 3HG maps: Chen et al., *IEEE ISBI* 2026.
+* 3HG morphometric similarity networks (when you use `gleat mind`): Chen et al., *Imaging Neuroscience* 2026 (https://doi.org/10.1162/IMAG.a.1322); the MIND method: Sebenius et al., *Nature Neuroscience* 2023.

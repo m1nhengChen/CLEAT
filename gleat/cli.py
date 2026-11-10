@@ -1,0 +1,254 @@
+r"""Command-line interface of GLEAT.
+
+Usage
+-----
+::
+
+    gleat run --surf lh.white --hemi lh --out results/sub-01
+    gleat map --ids lh.3hg.fsaverage.txt --hemi lh --out lh.map.shape.gii
+    gleat density --ids-list subjects_lh.txt --hemi lh --out lh.density.shape.gii
+    gleat similarity --ids a/lh.3hg.fsaverage.txt b/lh.3hg.fsaverage.txt --hemi lh
+    gleat template build --ids-list subjects_lh.txt --hemi lh --out my_template_lh.npz
+    gleat template assign --ids lh.3hg.fsaverage.txt --hemi lh --out lh.zones.tsv
+    gleat mind --surf lh.white rh.white --3hg lh.3hg.native.tsv rh.3hg.native.tsv \
+               --feature curv sulc thickness volume area --out sub-01
+    gleat check
+
+An ``--ids-list`` file holds one path per line, each to a participant's
+``<hemi>.3hg.fsaverage.txt`` (one acquisition per participant).
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+
+import numpy as np
+
+HEMIS = ["lh", "rh"]
+
+
+# ----------------------------------------------------------------------------
+# Parser
+# ----------------------------------------------------------------------------
+def build_parser() -> argparse.ArgumentParser:
+    """Build the ``gleat`` argument parser."""
+    ap = argparse.ArgumentParser(
+        prog="gleat",
+        description="GLEAT - Gyral Landmark Extraction and Analysis Toolbox: three-hinge gyral (3HG) landmarks "
+        "from the white surface of any reconstruction package.",
+    )
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    # run: extraction, registration, map and zones of one hemisphere
+    r = sub.add_parser("run", help="extract 3HGs from one hemisphere")
+    r.add_argument("--surf", required=True, help="white (grey/white boundary) surface of one hemisphere, coordinates in mm")
+    r.add_argument("--hemi", required=True, choices=HEMIS)
+    r.add_argument("--out", required=True, help="output directory")
+    r.add_argument(
+        "--format", default="auto", choices=["auto", "freesurfer", "gifti", "dfs", "mni_obj", "mesh"], help="input format (default: detect)"
+    )
+    r.add_argument("--xfm", default=None, help="CIVET only: the subject's t1_tal.xfm, to map the surface from stereotaxic back to native space")
+    r.add_argument(
+        "--cortex",
+        default=None,
+        help="cortex on the input vertices (.label, .annot, or a 0/1 text/.npy mask); default: from fsaverage through the registration",
+    )
+    r.add_argument("--no-register", action="store_true", help="skip the fsaverage registration (native 3HGs only)")
+    r.add_argument("--keep", action="store_true", help="keep intermediate files")
+    r.add_argument("--no-maps", action="store_true", help="do not write the 3HG map and the template zones")
+    r.add_argument("--template", default="hcpya", help="template for zone assignment: hcpya (released) or a template .npz")
+
+    # map / density / similarity on fsaverage
+    m = sub.add_parser("map", help="individual 3HG map on fsaverage")
+    m.add_argument("--ids", required=True, help="<hemi>.3hg.fsaverage.txt")
+    m.add_argument("--hemi", required=True, choices=HEMIS)
+    m.add_argument("--out", required=True, help=".shape.gii, .func.gii, .mgh/.mgz, .npy or FreeSurfer curv")
+    m.add_argument("--sigma", type=float, default=2.0, help="kernel width (mm; default 2)")
+
+    d = sub.add_parser("density", help="population 3HG density (3HGs per mm2 per participant)")
+    d.add_argument("--ids-list", required=True)
+    d.add_argument("--hemi", required=True, choices=HEMIS)
+    d.add_argument("--out", required=True)
+    d.add_argument("--sigma", type=float, default=2.0, help="kernel width (mm; default 2)")
+
+    s = sub.add_parser("similarity", help="Pearson correlation of the 3HG maps of two 3HG sets")
+    s.add_argument("--ids", nargs=2, required=True)
+    s.add_argument("--hemi", required=True, choices=HEMIS)
+    s.add_argument("--sigma", type=float, default=2.0, help="kernel width (mm; default 2)")
+
+    # template build / assign
+    t = sub.add_parser("template", help="build a 3HG zone template or assign 3HGs to one")
+    tsub = t.add_subparsers(dest="tcmd", required=True)
+    tb = tsub.add_parser("build", help="build a template from a population")
+    tb.add_argument("--ids-list", required=True)
+    tb.add_argument("--hemi", required=True, choices=HEMIS)
+    tb.add_argument("--out", required=True, help="template .npz")
+    tb.add_argument("--dmin", type=float, default=10.0, help="minimum seed spacing (mm; default 10)")
+    tb.add_argument("--sigma", type=float, default=2.0, help="density kernel width (mm; default 2)")
+    ta = tsub.add_parser("assign", help="zone of each 3HG of one participant")
+    ta.add_argument("--ids", required=True)
+    ta.add_argument("--hemi", required=True, choices=HEMIS)
+    ta.add_argument("--template", default="hcpya", help="hcpya (released) or a template .npz")
+    ta.add_argument("--out", required=True, help="output .tsv")
+
+    # mind: 3HG morphometric similarity network
+    n = sub.add_parser("mind", help="3HG morphometric similarity network (MIND)")
+    n.add_argument("--hemi", nargs="+", default=HEMIS, choices=HEMIS, help="hemispheres, in output order (default: lh rh)")
+    n.add_argument(
+        "--surf",
+        nargs="+",
+        required=True,
+        help="surface of each hemisphere (any format read by gleat run, or the <hemi>.white.prepared.vtk of gleat run)",
+    )
+    n.add_argument(
+        "--3hg",
+        dest="hg",
+        nargs="+",
+        required=True,
+        help="3HGs of each hemisphere: <hemi>.3hg.native.tsv of gleat run, or a text list of vertex indices of --surf",
+    )
+    n.add_argument(
+        "--feature",
+        nargs="+",
+        required=True,
+        metavar="NAME[=LH,RH]",
+        help="per-vertex features: NAME alone reads point-data array NAME of a VTK surface or the FreeSurfer file <hemi>.NAME next to the "
+        "surface; NAME=LH_FILE,RH_FILE reads the files (.gii, .mgh, .npy, .txt or FreeSurfer curv), one per hemisphere in --hemi order",
+    )
+    g = n.add_mutually_exclusive_group()
+    g.add_argument("--ring", type=int, default=5, help="node neighbourhood in mesh edges (default 5)")
+    g.add_argument("--radius", type=float, default=None, help="node neighbourhood as geodesic radius in mm (replaces --ring)")
+    n.add_argument("--min-vertices", type=int, default=10, help="drop nodes with fewer valid vertices (default 10)")
+    n.add_argument("--keep-zero", action="store_true", help="keep vertices where a feature is exactly 0 (default: dropped)")
+    n.add_argument("--kde", action="store_true", help="resample each node from a Gaussian kernel density estimate before the KL divergence")
+    n.add_argument("--kde-n", type=int, default=500, help="draws per node with --kde (default 500)")
+    n.add_argument("--seed", type=int, default=0, help="random seed of the --kde draws (default 0)")
+    n.add_argument("--out", required=True, help="output prefix: <out>_mind.txt and <out>_mind_nodes.tsv")
+
+    sub.add_parser("check", help="check that FreeSurfer, wb_command, msm and the FreeSurfer license are usable")
+    return ap
+
+
+# ----------------------------------------------------------------------------
+# Commands
+# ----------------------------------------------------------------------------
+def _read_id_list(path: str) -> list:
+    """Read an ``--ids-list`` file (one 3HG file per line)."""
+    from .maps import read_ids
+
+    return [read_ids(line.strip()) for line in open(path) if line.strip()]
+
+
+def _cmd_fsaverage(a: argparse.Namespace) -> None:
+    """Run the fsaverage commands: map, density, similarity and template."""
+    from . import maps, template
+
+    if a.cmd == "map":
+        maps.save_map(a.out, maps.individual_map(maps.read_ids(a.ids), a.hemi, a.sigma))
+    elif a.cmd == "density":
+        maps.save_map(a.out, maps.population_density(_read_id_list(a.ids_list), a.hemi, a.sigma))
+    elif a.cmd == "similarity":
+        x, y = (maps.individual_map(maps.read_ids(f), a.hemi, a.sigma) for f in a.ids)
+        print(f"{maps.similarity(x, y):.4f}")
+    elif a.tcmd == "build":
+        template.save(a.out, template.build(_read_id_list(a.ids_list), a.hemi, sigma=a.sigma, dmin=a.dmin))
+    else:
+        ids, zones, _ = template.assign(template.load(a.template, a.hemi), maps.read_ids(a.ids))
+        with open(a.out, "w") as fh:
+            fh.write("fsaverage_vertex\tzone\n" + "".join(f"{v}\t{z}\n" for v, z in zip(ids, zones)))
+
+
+def _surface_feature(surf_path: str, hemi: str, name: str) -> np.ndarray:
+    """Feature ``name`` of a surface: VTK point-data array, or FreeSurfer ``<hemi>.<name>`` beside the surface."""
+    if surf_path.endswith((".vtk", ".vtp")):
+        import pyvista as pv
+
+        data = pv.read(surf_path).point_data
+        if name in data:
+            return np.asarray(data[name], float).ravel()
+    from .mind import read_vertex_map
+
+    path = os.path.join(os.path.dirname(os.path.abspath(surf_path)), f"{hemi}.{name}")
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"feature '{name}' not found as point data of {surf_path} nor as {path}")
+    return read_vertex_map(path)
+
+
+def _cmd_mind(a: argparse.Namespace) -> None:
+    """Run ``gleat mind``."""
+    from . import mind
+    from .surface import read_surface
+
+    if not len(a.hemi) == len(a.surf) == len(a.hg):
+        sys.exit("gleat mind: give one --surf and one --3hg per --hemi")
+    surfaces, seeds, features = {}, {}, {}
+    for k, (hemi, surf_path, hg_path) in enumerate(zip(a.hemi, a.surf, a.hg)):
+        vertices, faces = read_surface(surf_path, keep_order=True)  # 3HG indices and features refer to the file's vertices
+        surfaces[hemi] = (vertices, faces)
+        seeds[hemi] = mind.read_landmarks(hg_path, vertices)
+        columns = []
+        for spec in a.feature:
+            name, _, files = spec.partition("=")
+            x = mind.read_vertex_map(files.split(",")[k]) if files else _surface_feature(surf_path, hemi, name)
+            if len(x) != len(vertices):
+                sys.exit(f"gleat mind: feature '{name}' has {len(x)} values, {hemi} surface has {len(vertices)} vertices")
+            columns.append(x)
+        features[hemi] = np.column_stack(columns)
+    matrix, nodes = mind.hemisphere_mind(
+        surfaces, seeds, features, ring=a.ring, radius=a.radius, min_vertices=a.min_vertices,
+        drop_zero=not a.keep_zero, kde=a.kde, kde_n=a.kde_n, seed=a.seed,
+    )  # fmt: skip
+    mind.save(a.out, matrix, nodes)
+    print(f"[gleat mind] {len(nodes)} nodes -> {a.out}_mind.txt, {a.out}_mind_nodes.tsv")
+
+
+def _cmd_check() -> None:
+    """Run ``gleat check``: each external program must start (all shared libraries found)."""
+    from .register import tools
+
+    def starts(command: list) -> bool:
+        try:
+            r = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return "error while loading shared libraries" not in r.stdout + r.stderr
+
+    t = tools()
+    programs = (
+        ("FreeSurfer (FREESURFER_HOME)", os.path.join(t["fsh"], "bin", "mris_register"), [os.path.join(t["fsh"], "bin", "mris_remesh"), "--help"]),
+        ("wb_command", shutil.which(t["wb"]) or t["wb"], [t["wb"], "-version"]),
+        ("msm", shutil.which(t["msm"]) or t["msm"], [t["msm"], "--version"]),
+    )
+    ok = True
+    for name, path, command in programs:
+        found = os.path.exists(path) and starts(command)
+        ok &= found
+        print(f"{name:30s} {'ok' if found else 'MISSING / does not start'}  {path}")
+    license_path = os.environ.get("FS_LICENSE", os.path.join(t["fsh"], "license.txt"))
+    has_license = os.path.exists(license_path)
+    print(f"{'FreeSurfer license':30s} {'ok' if has_license else 'MISSING'}  {license_path}")
+    sys.exit(0 if ok and has_license else 1)
+
+
+def main(argv: list | None = None) -> None:
+    """Entry point of the ``gleat`` command."""
+    a = build_parser().parse_args(argv)
+    if a.cmd in ("map", "density", "similarity", "template"):
+        _cmd_fsaverage(a)
+    elif a.cmd == "mind":
+        _cmd_mind(a)
+    elif a.cmd == "check":
+        _cmd_check()
+    else:
+        from .pipeline import run
+
+        run(a.surf, a.hemi, a.out, fmt=a.format, xfm=a.xfm, cortex=a.cortex, register=not a.no_register, keep=a.keep,
+            maps_and_zones=not a.no_maps, template=a.template)  # fmt: skip
+
+
+if __name__ == "__main__":
+    main()

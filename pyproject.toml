@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gleat"
+version = "1.0.0"
+description = "GLEAT - Gyral Landmark Extraction and Analysis Toolbox: three-hinge gyral (3HG) landmarks from white surfaces of any cortical reconstruction package"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+dependencies = ["numpy>=1.22,<2.0", "scipy>=1.9", "nibabel>=4", "networkx>=2.8", "vtk>=9.2", "pyvista>=0.40"]
+
+[project.urls]
+Source = "https://github.com/m1nhengChen/GLEAT"
+Docker = "https://hub.docker.com/r/cmh970938523/gleat"
+
+[project.scripts]
+gleat = "gleat.cli:main"
+
+[tool.setuptools]
+packages = ["gleat"]
+
+[tool.setuptools.package-data]
+gleat = ["resources/*"]
+
+[tool.ruff]
+line-length = 150
+target-version = "py38"
+extend-exclude = ["gleat/gyralnet.py"]   # GyralNet, kept as published (algorithm unchanged)
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "D", "B", "UP"]
+ignore = ["D105", "D107", "D401", "UP006", "UP007", "UP035", "B905"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
