@@ -48,19 +48,13 @@ reconstruction pipelines.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A["White surface<br/><small>any package</small>"] --> B["Prepare<br/><small>component, holes, orientation</small>"]
-    B --> C["Register to fsaverage<br/><small>FreeSurfer + MSMSulc</small>"]
-    C --> D["Remesh to 0.89 mm<br/><small>curvature, sulcal depth</small>"]
-    D --> E["3HGs<br/><small>GyralNet</small>"]
-    D --> P["Gyral peaks<br/><small>with --peaks</small>"]
-    E --> F["Landmark maps and density"]
-    P --> F
-    E --> G["Template zones"]
-    P --> G
-    E --> H["3HG similarity network"]
-```
+<p align="center">
+  <img src="docs/assets/pipeline.png" alt="GLEAT processing steps" width="100%">
+</p>
+
+The white surface is registered to fsaverage and remeshed to 0.89 mm, and its sulcal depth and curvature are recomputed. GyralNet
+traces the gyral skeleton, whose junctions are the 3HGs; gyral peaks are the local maxima of gyral height. Both landmarks are then
+carried to fsaverage for group analysis.
 
 ## Installation
 

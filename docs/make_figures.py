@@ -32,6 +32,7 @@ TERRACOTTA = "#C2583D"
 PEAK_BLUE = "#3D5A98"
 INK = "#8B949E"  # mid grey: legible on light and dark backgrounds
 GYRUS, SULCUS = np.array([0.93, 0.90, 0.86]), np.array([0.60, 0.65, 0.71])
+SULC = matplotlib.colors.LinearSegmentedColormap.from_list("sulc", ["#F2E3C2", "#C9B28A", "#7F8FA6", "#3E4C63"])
 SEQ = matplotlib.colors.LinearSegmentedColormap.from_list("seq", ["#F4EFE9", "#E9A58C", TERRACOTTA, "#6E2412"])
 ZONES = ["#7FA7D9", "#E3A177", "#8CC7A1", "#D98FA6", "#B9A5D6", "#E6CF7A", "#79C2C9", "#C9B08F", "#A3C46F", "#E39B9B"]
 
@@ -55,7 +56,7 @@ def shade_by_sulc(sulc: np.ndarray) -> np.ndarray:
     return GYRUS * (1 - t) + SULCUS * t
 
 
-def render(vertices, faces, rgb, path, lines=None, points=None, point_color=TERRACOTTA, point_r=1.8, tube_r=0.45, zoom=1.35):
+def render(vertices, faces, rgb, path, lines=None, points=None, point_color=TERRACOTTA, point_r=1.8, tube_r=0.45, zoom=1.35, extra=()):
     """Lateral view of a left hemisphere with optional skeleton tubes and landmark spheres; transparent PNG."""
     mesh = pv.PolyData(vertices, np.c_[np.full(len(faces), 3), faces].ravel()).compute_normals(cell_normals=False)
     mesh.point_data["rgb"] = (np.clip(rgb, 0, 1) * 255).astype(np.uint8)
@@ -69,6 +70,8 @@ def render(vertices, faces, rgb, path, lines=None, points=None, point_color=TERR
         pts = pv.PolyData(mesh.points[points] + 0.5 * point_r * normals[points])
         sphere = pv.Sphere(radius=point_r, theta_resolution=24, phi_resolution=24)
         pl.add_mesh(pts.glyph(scale=False, geom=sphere), color=point_color, ambient=0.25, diffuse=0.75, specular=0.35, smooth_shading=True)
+    for geom, colour in extra:
+        pl.add_mesh(geom, color=colour, ambient=0.25, diffuse=0.75, specular=0.35, smooth_shading=True)
     centre = (vertices.max(0) + vertices.min(0)) / 2
     pl.camera.focal_point = centre
     pl.camera.position = centre + np.array([-600, 0, 0])
@@ -100,6 +103,68 @@ def zone_colours(labels: np.ndarray, faces: np.ndarray) -> np.ndarray:
         used = {colour[x] for x in nbr[z]}
         colour[z] = next(c for c in range(len(ZONES)) if c not in used)
     return colour
+
+
+def pipeline_figure(out: str, run: str, v, f, sulc, skeleton, hg, peaks, infl, infl_faces, infl_sulc) -> None:
+    """Five-step processing figure: surface, sulcal depth, skeleton, landmarks, fsaverage."""
+    vs = taubin(v, f)
+    plain = np.tile([0.82, 0.82, 0.82], (len(v), 1))
+    depth = SULC(np.clip(0.5 + sulc / 4.0, 0, 1))[:, :3]
+    base = shade_by_sulc(sulc)
+    steps = [
+        ("White surface", lambda p: render(v, f, plain, p)),
+        ("Sulcal depth", lambda p: render(vs, f, depth, p)),
+        ("Gyral skeleton", lambda p: render(vs, f, base, p, lines=skeleton)),
+        ("Landmarks", lambda p: render_two(vs, f, base, p, skeleton, hg, peaks)),
+        ("Landmarks on fsaverage", None),
+    ]
+    paths = []
+    for k, (_, draw) in enumerate(steps[:-1]):
+        paths.append(os.path.join(out, f"_step{k}.png"))
+        draw(paths[-1])
+    paths.append(os.path.join(out, "_step4.png"))
+    fs_hg = np.loadtxt(os.path.join(run, "lh.3hg.fsaverage.txt"), dtype=int)
+    fs_pk = np.loadtxt(os.path.join(run, "lh.peak.fsaverage.txt"), dtype=int)
+    render_two(infl, infl_faces, shade_by_sulc(infl_sulc), paths[-1], None, fs_hg, fs_pk, r_hg=1.6, r_pk=1.6)
+
+    images = [plt.imread(p) for p in paths]
+    widths = [im.shape[1] / im.shape[0] for im in images]
+    gap = 0.55
+    total = sum(widths) * 2.0 + gap * (len(images) - 1) + 0.3
+    fig = plt.figure(figsize=(total, 2.45), dpi=200)
+    x = 0.15 / total
+    for k, (im, w) in enumerate(zip(images, widths)):
+        ax = fig.add_axes([x, 0.2, w * 2.0 / total, 0.78])
+        ax.imshow(im)
+        ax.axis("off")
+        cx = x + w * 2.0 / total / 2
+        fig.text(cx, 0.13, steps[k][0], ha="center", va="top", color=INK, fontsize=9.5)
+        if k >= 3:  # colour key for the landmarks
+            for dx, colour, name in ((-0.62, TERRACOTTA, "3HG"), (-0.02, PEAK_BLUE, "gyral peak")):
+                fig.text(cx + dx / total, 0.035, "\u25cf", ha="left", va="center", color=colour, fontsize=9)
+                fig.text(cx + (dx + 0.15) / total, 0.035, name, ha="left", va="center", color=INK, fontsize=8)
+        x += w * 2.0 / total
+        if k < len(images) - 1:
+            fig.patches.append(
+                matplotlib.patches.FancyArrow(x + 0.12 / total, 0.59, (gap - 0.24) / total, 0, width=0.012, head_width=0.06,
+                                              head_length=0.1 / total, length_includes_head=True, color=INK, transform=fig.transFigure)
+            )  # fmt: skip
+        x += gap / total
+    fig.savefig(os.path.join(out, "pipeline.png"), transparent=True)
+    plt.close(fig)
+    for p in paths:
+        os.remove(p)
+
+
+def render_two(vertices, faces, rgb, path, lines, hg, peaks, r_hg=1.8, r_pk=1.8):
+    """Surface with skeleton (optional), 3HGs (terracotta) and gyral peaks (blue)."""
+    mesh = pv.PolyData(vertices, np.c_[np.full(len(faces), 3), faces].ravel()).compute_normals(cell_normals=False)
+    normals = mesh.point_data["Normals"]
+    extra = []
+    for ids, colour, r in ((hg, TERRACOTTA, r_hg), (peaks, PEAK_BLUE, r_pk)):
+        pts = pv.PolyData(mesh.points[ids] + 0.5 * r * normals[ids])
+        extra.append((pts.glyph(scale=False, geom=pv.Sphere(radius=r, theta_resolution=24, phi_resolution=24)), colour))
+    render(vertices, faces, rgb, path, lines=lines, extra=extra)
 
 
 def overview(out: str) -> None:
@@ -144,6 +209,8 @@ def main() -> None:
         peaks = np.loadtxt(peak_file, skiprows=1, usecols=0, dtype=int)
         render(taubin(v, f), f, shade_by_sulc(np.asarray(prepared["sulc"])), os.path.join(a.out, "example_peaks.png"), points=peaks,
                point_color=PEAK_BLUE, point_r=2.0)  # fmt: skip
+        sulc = np.asarray(prepared["sulc"])
+        pipeline_figure(a.out, a.run, v, f, sulc, skeleton, hg, peaks, infl, infl_faces, infl_sulc)
 
     # 2. individual 3HG map on fsaverage
     d = nib.load(os.path.join(a.run, "lh.3hg_map.shape.gii")).darrays[0].data.astype(float)
