@@ -338,8 +338,6 @@ If you use GLEAT, please cite:
 > Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu D. Three-hinge gyri in the human cerebral cortex: test–retest reliability,
 > individual specificity, and population-level reproducibility. In preparation, 2026.
 
-GitHub's "Cite this repository" button gives the same reference from [`CITATION.cff`](CITATION.cff).
-
 If you use the following parts of GLEAT, please also cite:
 
 - **Individual 3HG maps.** Chen M, et al. Folding-fiducial geodesic representation for morphometric similarity networks in
