@@ -24,10 +24,9 @@
 
 GLEAT is a Python toolbox for studying cortical folding through gyral landmarks. It identifies three-hinge gyri (3HGs), where three
 gyral crests converge, and gyral peaks on an individual's white surface, and brings them into fsaverage space so that they can be
-compared across people. From there, GLEAT builds individual and population 3HG maps, relates each brain to a reference template derived
-from 1,027 young adults, and constructs landmark-based morphometric similarity networks. All surface features are recomputed from the
-mesh itself, so results are comparable across FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite and other
-reconstruction pipelines.
+compared across people. From there, GLEAT builds individual and population landmark maps, relates each brain to a reference population
+template, and constructs landmark-based morphometric similarity networks. It works with the surfaces of most mainstream reconstruction
+pipelines.
 
 <p align="center">
   <img src="docs/assets/overview.png" alt="Example outputs of GLEAT" width="100%">
