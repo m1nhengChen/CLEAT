@@ -114,6 +114,7 @@ ls subjects/*/gleat/lh.peak.fsaverage.txt > lh_peaks.txt
 gleat density --ids-list lh_peaks.txt --hemi lh --out lh_peak_density.shape.gii
 gleat template build --ids-list lh_peaks.txt --hemi lh --out peak_template_lh.npz
 
+gleat map --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --method geodesic --out sub-01_lh_geodesic.shape.gii
 gleat similarity --ids sub-01/gleat/lh.3hg.fsaverage.txt sub-02/gleat/lh.3hg.fsaverage.txt --hemi lh
 gleat template assign --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --template hcpya --out sub-01_lh_zones.tsv
 ```
@@ -133,7 +134,7 @@ gleat mind --surf sub-01/surf/lh.white sub-01/surf/rh.white \
 | Command | What it does |
 |---|---|
 | `gleat run` | Extracts the 3HGs of one hemisphere, and the gyral peaks with `--peaks`, and writes everything listed under [Outputs](#outputs) |
-| `gleat map` | Builds an individual landmark map on fsaverage |
+| `gleat map` | Builds an individual landmark map: Gaussian (default) or geodesic (`--method geodesic`) |
 | `gleat density` | Computes the population landmark density, in landmarks per mm² per participant |
 | `gleat similarity` | Computes the Pearson correlation between two landmark maps |
 | `gleat template build` | Builds a zone template from a population |
@@ -226,7 +227,9 @@ The surface is first remeshed to an even 0.89 mm edge length with `mris_remesh`.
 physical size, whatever the input resolution. Mean curvature (`mris_curvature -a 10`) and sulcal depth (`mris_inflate`) are then
 recomputed on the new mesh.
 
-[GyralNet](https://doi.org/10.1016/j.media.2017.07.001) (Chen et al., 2017) runs with its published defaults:
+[GyralNet](https://doi.org/10.1016/j.media.2017.07.001) (Chen et al., 2017), with the improvements of
+[Cao et al. (2026)](https://doi.org/10.1109/ISBI61048.2026.11515619) and [Chen et al. (2026)](https://doi.org/10.1162/IMAG.a.1322), runs with its default
+parameters:
 
 1. It marks the gyral region by the sign of sulcal depth and corrects it with curvature.
 2. It thins the gyral region in order of curvature.
@@ -259,13 +262,15 @@ Group maps and templates of gyral peaks use the same commands as for 3HGs. Give 
 
 These steps take any list of fsaverage landmarks, 3HGs or gyral peaks. They are written below for 3HGs.
 
-**Individual 3HG map** ([Chen et al., 2026](https://doi.org/10.1109/ISBI61048.2026.11515351)). D(v) = Σ exp(−g(v,h)² / 2σ²) is summed
-over the participant's 3HGs h.
+**Individual 3HG maps.** `gleat map` makes two kinds of map. Two maps of the same kind are compared with a Pearson correlation.
 
-- g is the geodesic distance on the fsaverage white surface.
-- σ = 2 mm, and the kernel is cut at 4σ.
+- *Gaussian map* (default). D(v) = Σ exp(−g(v,h)² / 2σ²) is summed over the participant's 3HGs h, where g is the geodesic distance on
+  the fsaverage white surface and σ = 2 mm (cut at 4σ). D is about 1 at an isolated 3HG, so the map describes where the 3HGs are.
+- *Geodesic map* (`--method geodesic`; [Chen et al., 2026](https://doi.org/10.1109/ISBI61048.2026.11515351)). M(v) is the mean geodesic
+  distance from v to all of the participant's 3HGs, computed with the heat method. Every vertex depends on every 3HG, so the map is
+  smooth and describes the whole configuration. It is computed on fsaverage, or on the participant's own surface with `--surf`.
 
-D is about 1 at an isolated 3HG and NaN outside cortex. Two maps are compared with a Pearson correlation.
+Both maps are NaN outside cortex on fsaverage.
 
 **Population density.** G(v) = (1/N) Σ D_i(v) / (2πσ²), the expected number of 3HGs per mm² per participant.
 
@@ -328,17 +333,25 @@ If you use GLEAT, please cite:
 
 - Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu D. Three-hinge gyri in the human cerebral cortex: test–retest reliability,
   individual specificity, and population-level reproducibility. In preparation, 2026.
+
+3HG extraction uses GyralNet with the improvements of two later studies. Please also cite:
+
 - Chen H, Li Y, Ge F, Li G, Shen D, Liu T. Gyral net: a new representation of cortical folding organization. *Medical Image Analysis*
   42:14–25, 2017. [doi:10.1016/j.media.2017.07.001](https://doi.org/10.1016/j.media.2017.07.001)
+- Cao C, Chen T, Zhao N, Chen M, Qu M, Zhang Z, Shi X, Li X, Liu T, Zhang L. Gyral-Sulcal-Net: an integrated network
+  representation of brain folding patterns. *IEEE 23rd International Symposium on Biomedical Imaging (ISBI)*, 1–5, 2026.
+  [doi:10.1109/ISBI61048.2026.11515619](https://doi.org/10.1109/ISBI61048.2026.11515619)
+- Chen M, Cao C, Chen T, Alhamad D, Liu T, Su L, Zhu D. Fine-scale individualized gyral folding-based cortical similarity
+  networks reveal distinct organizational patterns in Alzheimer's disease and Lewy body dementia. *Imaging Neuroscience*
+  4:IMAG.a.1322, 2026. [doi:10.1162/IMAG.a.1322](https://doi.org/10.1162/IMAG.a.1322)
 
-If you use the following parts of GLEAT, please also cite:
+If you use geodesic 3HG maps (`--method geodesic`), please also cite:
 
-- **Individual 3HG maps.** Chen M, Chen T, Cao C, Zhang J, Su L, Liu T, Zhu D. Folding-fiducial geodesic representation for
-  morphometric similarity networks in neurodegenerative disease characterization. *IEEE 23rd International Symposium on Biomedical
-  Imaging (ISBI)*, 1–4, 2026. [doi:10.1109/ISBI61048.2026.11515351](https://doi.org/10.1109/ISBI61048.2026.11515351)
-- **Gyral folding-based cortical similarity networks (`gleat mind`).** Chen M, Cao C, Chen T, Alhamad D, Liu T, Su L, Zhu D.
-  Fine-scale individualized gyral folding-based cortical similarity networks reveal distinct organizational patterns in Alzheimer's
-  disease and Lewy body dementia. *Imaging Neuroscience* 4:IMAG.a.1322, 2026. [doi:10.1162/IMAG.a.1322](https://doi.org/10.1162/IMAG.a.1322)
+- Chen M, Chen T, Cao C, Zhang J, Su L, Liu T, Zhu D. Folding-fiducial geodesic representation for morphometric similarity networks in
+  neurodegenerative disease characterization. *IEEE 23rd International Symposium on Biomedical Imaging (ISBI)*, 1–4, 2026.
+  [doi:10.1109/ISBI61048.2026.11515351](https://doi.org/10.1109/ISBI61048.2026.11515351)
+
+The cortical similarity networks (`gleat mind`) are those of Chen et al. (2026) in *Imaging Neuroscience*, listed above.
 
 GLEAT also builds on the following methods:
 
@@ -385,6 +398,16 @@ GLEAT also builds on the following methods:
   doi     = {10.1016/j.media.2017.07.001}
 }
 
+@inproceedings{cao2026gyralsulcal,
+  title     = {Gyral-Sulcal-Net: an Integrated Network Representation of Brain Folding Patterns},
+  author    = {Cao, Chao and Chen, Tong and Zhao, Nan and Chen, Minheng and Qu, Michael and Zhang, Zeyu and Shi, Xiao and Li, Xiang and
+               Liu, Tianming and Zhang, Lu},
+  booktitle = {2026 IEEE 23rd International Symposium on Biomedical Imaging (ISBI)},
+  pages     = {1--5},
+  year      = {2026},
+  doi       = {10.1109/ISBI61048.2026.11515619}
+}
+
 @inproceedings{chen2026folding,
   title     = {Folding-Fiducial Geodesic Representation for Morphometric Similarity Networks in Neurodegenerative
                Disease Characterization},
@@ -400,8 +423,9 @@ GLEAT also builds on the following methods:
 
 ## License
 
-GLEAT is research software and is not intended for clinical use. The GLEAT code is under the [MIT License](LICENSE). `gleat/gyralnet.py` is adapted from the GyralNet implementation of [Chen et al.
-(2017)](https://doi.org/10.1016/j.media.2017.07.001) and is still credited to its authors.
+GLEAT is research software and is not intended for clinical use. The GLEAT code is under the [MIT License](LICENSE). `gleat/gyralnet.py` is based on the GyralNet implementation of [Chen et al.
+(2017)](https://doi.org/10.1016/j.media.2017.07.001) with the improvements of [Cao et al. (2026)](https://doi.org/10.1109/ISBI61048.2026.11515619)
+and [Chen et al. (2026)](https://doi.org/10.1162/IMAG.a.1322), and is credited to their authors.
 
 The third-party software and data keep their own licenses. Full texts are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 

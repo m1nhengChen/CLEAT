@@ -69,7 +69,16 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--ids", required=True, help="<hemi>.3hg.fsaverage.txt or <hemi>.peak.fsaverage.txt")
     m.add_argument("--hemi", required=True, choices=HEMIS)
     m.add_argument("--out", required=True, help=".shape.gii, .func.gii, .mgh/.mgz, .npy or FreeSurfer curv")
-    m.add_argument("--sigma", type=float, default=2.0, help="kernel width (mm; default 2)")
+    m.add_argument("--sigma", type=float, default=2.0, help="gaussian method: kernel width (mm; default 2)")
+    m.add_argument(
+        "--method",
+        choices=["gaussian", "geodesic"],
+        default="gaussian",
+        help="gaussian: sum of local geodesic Gaussian kernels; geodesic: mean geodesic distance to all landmarks (ISBI 2026)",
+    )
+    m.add_argument("--surf", default=None,
+                   help="geodesic method only: compute on this surface instead of fsaverage; --ids are then vertex indices of it or a "
+                   "<hemi>.<landmark>.native.tsv")  # fmt: skip
 
     d = sub.add_parser("density", help="population landmark density (landmarks per mm2 per participant)")
     d.add_argument("--ids-list", required=True)
@@ -80,7 +89,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("similarity", help="Pearson correlation of the maps of two landmark sets")
     s.add_argument("--ids", nargs=2, required=True)
     s.add_argument("--hemi", required=True, choices=HEMIS)
-    s.add_argument("--sigma", type=float, default=2.0, help="kernel width (mm; default 2)")
+    s.add_argument("--sigma", type=float, default=2.0, help="gaussian method: kernel width (mm; default 2)")
+    s.add_argument("--method", choices=["gaussian", "geodesic"], default="gaussian", help="map type (default gaussian)")
 
     # template build / assign
     t = sub.add_parser("template", help="build a landmark zone template or assign landmarks to one")
@@ -145,16 +155,33 @@ def _read_id_list(path: str) -> list:
     return [read_ids(line.strip()) for line in open(path) if line.strip()]
 
 
+def _landmark_map(maps, ids: np.ndarray, a: argparse.Namespace) -> np.ndarray:
+    """Individual landmark map on fsaverage with the method chosen on the command line."""
+    if a.method == "geodesic":
+        return maps.geodesic_map(ids, a.hemi)
+    return maps.individual_map(ids, a.hemi, a.sigma)
+
+
 def _cmd_fsaverage(a: argparse.Namespace) -> None:
     """Run the fsaverage commands: map, density, similarity and template."""
     from . import maps, template
 
     if a.cmd == "map":
-        maps.save_map(a.out, maps.individual_map(maps.read_ids(a.ids), a.hemi, a.sigma))
+        if a.surf is not None:
+            if a.method != "geodesic":
+                sys.exit("gleat map: --surf is only used with --method geodesic")
+            from .mind import read_landmarks
+            from .surface import read_surface
+
+            vertices, faces = read_surface(a.surf, keep_order=True)
+            values = maps.geodesic_map(read_landmarks(a.ids, vertices), vertices=vertices, faces=faces)
+        else:
+            values = _landmark_map(maps, maps.read_ids(a.ids), a)
+        maps.save_map(a.out, values)
     elif a.cmd == "density":
         maps.save_map(a.out, maps.population_density(_read_id_list(a.ids_list), a.hemi, a.sigma))
     elif a.cmd == "similarity":
-        x, y = (maps.individual_map(maps.read_ids(f), a.hemi, a.sigma) for f in a.ids)
+        x, y = (_landmark_map(maps, maps.read_ids(f), a) for f in a.ids)
         print(f"{maps.similarity(x, y):.4f}")
     elif a.tcmd == "build":
         template.save(a.out, template.build(_read_id_list(a.ids_list), a.hemi, sigma=a.sigma, dmin=a.dmin))

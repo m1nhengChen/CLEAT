@@ -91,11 +91,11 @@ GLEAT's own code is released under the **MIT** license. The bundled third-party 
 
 If you use GLEAT, please cite Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu D. *Three-hinge gyri in the human cerebral cortex: test–retest reliability, individual specificity, and population-level reproducibility* (in preparation, 2026), together with:
 
-* GyralNet: Chen et al., *Medical Image Analysis* 2017.
+* GyralNet: Chen et al., *Medical Image Analysis* 2017, with the improvements of Cao et al., *IEEE ISBI* 2026 (https://doi.org/10.1109/ISBI61048.2026.11515619) and Chen et al., *Imaging Neuroscience* 2026.
 * The 3HG definition: Li et al., *NeuroImage* 2010.
 * MSM: Robinson et al., *NeuroImage* 2014 and 2018.
 * Gyral peaks (when you use `--peaks`): Zhang et al., *Cerebral Cortex* 2023 (https://doi.org/10.1093/cercor/bhac537).
 * FreeSurfer: Fischl, *NeuroImage* 2012.
 * The HCP Pipelines: Glasser et al., *NeuroImage* 2013.
-* Individual 3HG maps: Chen et al., *IEEE ISBI* 2026 (https://doi.org/10.1109/ISBI61048.2026.11515351).
+* Geodesic 3HG maps (`gleat map --method geodesic`): Chen et al., *IEEE ISBI* 2026 (https://doi.org/10.1109/ISBI61048.2026.11515351).
 * Gyral folding-based cortical similarity networks (when you use `gleat mind`): Chen et al., *Imaging Neuroscience* 2026 (https://doi.org/10.1162/IMAG.a.1322); the MIND method: Sebenius et al., *Nature Neuroscience* 2023.

@@ -42,7 +42,7 @@ COPY third_party/FreeSurfer/NOTICE /opt/freesurfer/NOTICE
 COPY third_party/workbench/SOURCE.txt /opt/workbench/SOURCE.txt
 COPY third_party/MSM_HOCR /opt/msm/licenses
 COPY gleat /opt/gleat/gleat
-RUN pip3 install --no-cache-dir "numpy>=1.22,<1.25" "scipy>=1.9,<1.11" "nibabel>=4,<5.3" "networkx>=2.8,<3.2" "vtk>=9.2,<9.4" "pyvista>=0.40,<0.44" \
+RUN pip3 install --no-cache-dir "numpy>=1.22,<1.25" "scipy>=1.9,<1.11" "nibabel>=4,<5.3" "networkx>=2.8,<3.2" "vtk>=9.2,<9.4" "pyvista>=0.40,<0.44" "potpourri3d>=0.0.8" \
  && pip3 install --no-cache-dir --no-deps /opt/gleat
 ENV FREESURFER_HOME=/opt/freesurfer FS_LICENSE=/license.txt \
     WB_COMMAND=/opt/workbench/bin_linux64/wb_command MSM_BIN=/opt/msm/msm \

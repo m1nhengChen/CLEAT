@@ -10,7 +10,7 @@ which keep their own licences. GLEAT calls the third-party programs as separate 
 | MSM HOCR (`msm`) | v3.0FSL release `msm_ubuntu_v3`, unmodified | MSM HOCR licence: **non-commercial research use only**; includes FastPD and ELC/HOCR (non-commercial) and FSL libraries (FSL licence) | Docker image, `/opt/msm` | `/opt/msm/licenses/` |
 | HCP Pipelines resources: fs_LR 164k spheres, fsaverage–fs_LR standard-mesh spheres, `?.refsulc.164k_fs_LR.shape.gii`, `MSMSulcStrainFinalconf` | HCPpipelines `global/templates/standard_mesh_atlases`, `MSMConfig` | BSD-3-Clause-style HCP Pipelines licence; the fsaverage spheres originate from FreeSurfer | `gleat/resources/` | `gleat/resources/LICENSE.HCPpipelines.md` |
 | Released template `hcpya` (`template_hcpya_*`) | derived from HCP Young Adult data | WU-Minn HCP Open Access Data Use Terms | `gleat/resources/` | https://www.humanconnectome.org/study/hcp-young-adult/document/wu-minn-hcp-consortium-open-access-data-use-terms |
-| GyralNet (`gleat/gyralnet.py`) | adapted | attributed to its original authors (Chen et al., 2017) | `gleat/` | — |
+| GyralNet (`gleat/gyralnet.py`) | adapted, with later improvements | credited to its authors (Chen et al., 2017; Cao et al., 2026; Chen et al., 2026) | `gleat/` | — |
 
 ## FreeSurfer
 

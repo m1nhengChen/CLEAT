@@ -11,6 +11,14 @@ Two kinds of maps are provided:
     non-cortical vertices are NaN. :math:`D \approx 1` at an isolated 3HG.
     Two maps are compared by their Pearson correlation (:func:`similarity`).
 
+*Geodesic 3HG map* (:func:`geodesic_map`; Chen et al., ISBI 2026)
+    .. math:: M(v) = \frac{1}{H} \sum_h g(v, h)
+
+    the mean geodesic distance from each vertex to the :math:`H` 3HGs, with
+    :math:`g` computed by the heat method. Unlike :math:`D`, every vertex
+    depends on every 3HG. It is computed on fsaverage (non-cortical vertices NaN)
+    or on any surface whose vertex indices the landmarks refer to.
+
 *Population 3HG density* (:func:`population_density`)
     .. math:: G(v) = \frac{1}{N} \sum_i \frac{D_i(v)}{2\pi\sigma^2}
 
@@ -37,6 +45,7 @@ from scipy.sparse.csgraph import dijkstra
 
 __all__ = [
     "individual_map",
+    "geodesic_map",
     "population_density",
     "similarity",
     "kernel_sum",
@@ -164,6 +173,46 @@ def individual_map(ids: np.ndarray, hemi: str, sigma: float = 2.0) -> np.ndarray
     """
     values = kernel_sum(np.unique(ids), hemi, sigma, 4.0)
     values[~cortex(hemi)] = np.nan
+    return values
+
+
+def geodesic_map(ids: np.ndarray, hemi: str | None = None, vertices: np.ndarray | None = None, faces: np.ndarray | None = None) -> np.ndarray:
+    """Geodesic 3HG map: mean geodesic distance from each vertex to the landmarks.
+
+    This is the folding-fiducial geodesic representation of Chen et al. (ISBI
+    2026). Geodesic distances are computed with the heat method (potpourri3d).
+
+    Parameters
+    ----------
+    ids : array_like of int
+        Landmark vertex indices (duplicates are ignored).
+    hemi : {"lh", "rh"}, optional
+        With ``hemi`` and no surface, the map is computed on the fsaverage white
+        surface and set to NaN outside cortex.
+    vertices, faces : ndarray, optional
+        Any other triangle surface the landmark indices refer to, for example the
+        participant's own surface. The map is then returned for all vertices.
+
+    Returns
+    -------
+    ndarray of shape (n_vertices,)
+        Mean geodesic distance in millimetres.
+    """
+    import potpourri3d as pp3d
+
+    on_fsaverage = vertices is None
+    if on_fsaverage:
+        from nibabel.freesurfer import read_geometry
+
+        vertices, faces = read_geometry(os.path.join(fsaverage_dir(), "surf", f"{hemi}.white"))
+    solver = pp3d.MeshHeatMethodDistanceSolver(np.asarray(vertices, float), np.asarray(faces, np.int64))
+    ids = np.unique(np.asarray(ids, int))
+    total = np.zeros(len(vertices))
+    for v in ids:
+        total += solver.compute_distance(int(v))
+    values = total / len(ids)
+    if on_fsaverage:
+        values[~cortex(hemi)] = np.nan
     return values
 
 

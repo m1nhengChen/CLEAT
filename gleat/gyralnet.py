@@ -1,6 +1,14 @@
-# GyralNet (gyral skeleton and 3HG extraction): Chen H, Li Y, Ge F, Li G, Shen D, Liu T. Gyral net: a new representation of cortical
-# folding organization. Medical Image Analysis 42:14-25, 2017. Surface-only variant used for the 3HG reproducibility study. Algorithm and default
-# parameters unchanged; run_surface() adds remeshing to 0.89 mm and recomputation of curvature / sulcal depth with FreeSurfer.
+# GyralNet (gyral skeleton and 3HG extraction).
+# Based on: Chen H, Li Y, Ge F, Li G, Shen D, Liu T. Gyral net: a new representation of cortical folding organization.
+#   Medical Image Analysis 42:14-25, 2017. https://doi.org/10.1016/j.media.2017.07.001
+# With the improvements of:
+#   Cao C, Chen T, Zhao N, Chen M, Qu M, Zhang Z, Shi X, Li X, Liu T, Zhang L. Gyral-Sulcal-Net: an integrated network
+#   representation of brain folding patterns. IEEE ISBI 2026, 1-5. https://doi.org/10.1109/ISBI61048.2026.11515619
+#   Chen M, Cao C, Chen T, Alhamad D, Liu T, Su L, Zhu D. Fine-scale individualized gyral folding-based cortical similarity networks
+#   reveal distinct organizational patterns in Alzheimer's disease and Lewy body dementia. Imaging Neuroscience 4:IMAG.a.1322, 2026.
+#   https://doi.org/10.1162/IMAG.a.1322
+# Surface-only version used in the GLEAT study; run_surface() adds remeshing to 0.89 mm and recomputation of curvature and sulcal
+# depth with FreeSurfer.
 import vtk
 import nibabel.freesurfer.io as io
 from collections import defaultdict,deque
