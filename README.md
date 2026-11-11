@@ -271,15 +271,11 @@ A 3HG is a skeleton vertex where three or more branches meet. Results are mapped
 <details>
 <summary><b>Landmark extraction: gyral peaks</b></summary>
 
-A gyral peak is a vertex on convex cortex whose gyral height (minus the sulcal depth) is the largest within 8 mm along the surface.
-This is the definition of [Zhang et al. (2023)](https://doi.org/10.1093/cercor/bhac537). Their code searches a 4-ring neighbourhood on
-the HCP 32k_fs_LR mesh, where vertices are about 2 mm apart. GLEAT uses a radius in millimetres instead, because a ring count covers
-less cortex on a denser mesh. On one participant, a 4-ring search found 441, 621 and 927 peaks on the FreeSurfer, CIVET and BrainSuite
-surfaces.
+A gyral peak is a vertex on convex cortex whose gyral height (minus the sulcal depth) is the largest within 8 mm along the surface
+([Zhang et al., 2023](https://doi.org/10.1093/cercor/bhac537)). The 8 mm radius matches the 4-ring neighbourhood of the original method on
+the HCP 32k_fs_LR mesh, whose vertices are about 2 mm apart; on GLEAT's finer mesh, four rings would cover only about 3.5 mm.
 
-The search runs on the same 0.89 mm mesh as GyralNet, with the same curvature and sulcal depth. The peaks are then moved to the nearest
-input vertex. Running the search on the input mesh would count some peaks several times: the sulcal depth comes from the coarser
-mesh, so neighbouring input vertices can share exactly the same value.
+The search runs on the same 0.89 mm mesh as GyralNet, and the peaks are then moved to the nearest input vertex.
 
 Group maps and templates of gyral peaks use the same commands as for 3HGs. Give `gleat density` or `gleat template build` a list of
 `lh.peak.fsaverage.txt` files.
