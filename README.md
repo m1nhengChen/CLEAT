@@ -23,7 +23,7 @@
 </p>
 
 GLEAT is a Python toolbox for studying cortical folding through gyral landmarks. It extracts three-hinge gyri (3HGs) and gyral peaks
-from an individual's white surface, maps them to fsaverage, and provides tools to analyse them in individuals and populations:
+from an individual's white surface, maps them to common surface coordinate, and provides tools to analyse them in individuals and populations:
 landmark maps and densities, a population template, communities of 3HGs, and folding-based cortical similarity networks. Surfaces
 from most widely used reconstruction pipelines are supported.
 
