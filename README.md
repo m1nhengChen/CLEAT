@@ -108,7 +108,7 @@ Options are listed by `gleat <command> --help`.
 
 ### Inputs
 
-GLEAT takes the white surface of one hemisphere, in millimetres.
+GLEAT takes the white surface of one hemisphere.
 
 | Pipeline | Surface |
 |---|---|
