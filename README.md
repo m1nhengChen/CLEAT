@@ -270,8 +270,6 @@ GLEAT also builds on:
 ## License
 
 GLEAT is research software and is not intended for clinical use. Its code is released under the [MIT License](LICENSE).
-`gleat/gyralnet.py` is based on the GyralNet implementation of Chen et al. (2017), with the improvements of Cao et al. (2026) and
-Chen et al. (2026), and is credited to their authors.
 
 Third-party software and data keep their own licenses, listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
