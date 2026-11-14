@@ -33,8 +33,7 @@ from most widely used reconstruction pipelines are supported.
 
 ## Installation
 
-GLEAT is most easily run from its Docker image, which includes the FreeSurfer 7.4.1 programs it calls, Connectome Workbench, MSM and
-PyTorch.
+GLEAT is most easily run from its Docker image:
 
 ```bash
 docker pull cmh970938523/gleat:1.0.0
