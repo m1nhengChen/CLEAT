@@ -3,7 +3,7 @@
  "description": "3HG zone template of the HCP Young Adult template-training set",
  "n_participants": 1027,
  "exclusions": "the 44 HCP Retest participants",
- "extraction": "gleat 1.0.0 (GyralNet on the white surface remeshed to 0.89 mm)",
+ "extraction": "CLEAT (GyralNet on the white surface remeshed to 0.89 mm)",
  "n_zones": {
   "lh": 142,
   "rh": 141

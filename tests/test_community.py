@@ -13,7 +13,7 @@ import numpy as np
 import pyvista as pv
 import scipy.sparse as sp
 
-from gleat import community
+from cleat.analysis import community
 
 
 def test_landmark_graph_follows_the_skeleton():

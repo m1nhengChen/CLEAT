@@ -37,7 +37,9 @@ __all__ = ["register", "tools", "RESOURCES"]
 
 #: Directory with the fs_LR spheres, reference sulcal depth, MSM configuration and
 #: fsaverage-on-fs_LR coordinates.
-RESOURCES = os.environ.get("GLEAT_RESOURCES", os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources"))
+RESOURCES = os.environ.get(
+    "CLEAT_RESOURCES", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resources")
+)
 #: Hemisphere code used by the HCP file names.
 _HCP_HEMI = {"lh": "L", "rh": "R"}
 #: Number of vertices of fsaverage (ico7).

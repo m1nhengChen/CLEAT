@@ -7,7 +7,7 @@
 #   Chen M, Cao C, Chen T, Alhamad D, Liu T, Su L, Zhu D. Fine-scale individualized gyral folding-based cortical similarity networks
 #   reveal distinct organizational patterns in Alzheimer's disease and Lewy body dementia. Imaging Neuroscience 4:IMAG.a.1322, 2026.
 #   https://doi.org/10.1162/IMAG.a.1322
-# Surface-only version used in the GLEAT study; run_surface() adds remeshing to 0.89 mm and recomputation of curvature and sulcal
+# Surface-only version used in the CLEAT study; run_surface() adds remeshing to 0.89 mm and recomputation of curvature and sulcal
 # depth with FreeSurfer.
 import vtk
 import nibabel.freesurfer.io as io

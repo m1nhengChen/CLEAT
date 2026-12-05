@@ -1,6 +1,6 @@
-"""Reproduction test: GLEAT gives the fsaverage 3HGs used in the study.
+"""Reproduction test: CLEAT gives the fsaverage 3HGs used in the study.
 
-Runs ``gleat run`` on the FreeSurfer, CIVET and BrainSuite reconstructions of
+Runs ``cleat run`` on the FreeSurfer, CIVET and BrainSuite reconstructions of
 HCP-YA Retest participant 103818 (test acquisition, left hemisphere) and
 compares the fsaverage 3HGs with those of the study.
 
@@ -9,7 +9,7 @@ Usage::
     python tests/test_reproduce.py OUTDIR [--docker IMAGE]
 
 The study tree (surfaces of the three reconstructions and the study's 3HGs) is
-read from ``$GLEAT_STUDY``; with ``--docker``, ``$FS_LICENSE`` must point to a
+read from ``$CLEAT_STUDY``; with ``--docker``, ``$FS_LICENSE`` must point to a
 FreeSurfer license file.
 """
 
@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-STUDY = os.environ["GLEAT_STUDY"]
+STUDY = os.environ["CLEAT_STUDY"]
 PIPELINES = os.path.join(STUDY, "data", "pipelines")
 SUBJECT = "103818"
 CASES = {
@@ -43,7 +43,7 @@ def expected(pipeline: str) -> np.ndarray:
 
 
 def run_case(pipeline: str, out: str, docker: str | None) -> str:
-    """Run ``gleat run`` for one case (skipped if its output exists); return the output directory."""
+    """Run ``cleat run`` for one case (skipped if its output exists); return the output directory."""
     case = CASES[pipeline]
     out_dir = os.path.join(out, pipeline)
     if os.path.exists(os.path.join(out_dir, "lh.3hg.fsaverage.txt")):
@@ -54,7 +54,7 @@ def run_case(pipeline: str, out: str, docker: str | None) -> str:
         command = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{os.environ['FS_LICENSE']}:/license.txt:ro"]
         command += [x for m in mounts for x in ("-v", f"{m}:{m}")] + [docker] + args
     else:
-        command = [sys.executable, "-m", "gleat"] + args
+        command = [sys.executable, "-m", "cleat"] + args
     subprocess.run(command, check=True)
     return out_dir
 

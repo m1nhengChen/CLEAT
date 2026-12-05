@@ -40,7 +40,9 @@ from . import maps
 __all__ = ["build", "save", "load", "assign", "info"]
 
 #: Directory with the released templates.
-RESOURCES = os.environ.get("GLEAT_RESOURCES", os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources"))
+RESOURCES = os.environ.get(
+    "CLEAT_RESOURCES", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resources")
+)
 
 SIGMA = 2.0  #: density kernel width (mm)
 DMIN = 10.0  #: minimum geodesic distance between seeds (mm)

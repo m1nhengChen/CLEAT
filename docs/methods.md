@@ -1,6 +1,6 @@
 # Methods
 
-This page describes the processing steps of GLEAT and the analyses built on them. References are listed in the
+This page describes the processing steps of CLEAT and the analyses built on them. References are listed in the
 [README](../README.md#citation).
 
 ## Surface preparation and registration

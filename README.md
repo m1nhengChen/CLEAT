@@ -1,15 +1,15 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/icon-dark.svg">
-    <img src="docs/assets/icon-light.svg" alt="GLEAT logo" width="110">
+    <img src="docs/assets/icon-light.svg" alt="CLEAT logo" width="110">
   </picture>
 </p>
 
-<h1 align="center">Gyral Landmark Extraction and Analysis Toolbox (GLEAT)</h1>
+<h1 align="center">Cortical Landmark Extraction and Analysis Toolbox (CLEAT)</h1>
 
 <p align="center">
-  <a href="https://hub.docker.com/r/cmh970938523/gleat/tags"><img src="https://img.shields.io/badge/docker-gleat-brightgreen.svg?logo=docker&style=flat" alt="Docker"></a>
-  <a href="https://hub.docker.com/r/cmh970938523/gleat"><img src="https://img.shields.io/docker/pulls/cmh970938523/gleat.svg" alt="Docker pulls"></a>
+  <a href="https://hub.docker.com/r/cmh970938523/cleat/tags"><img src="https://img.shields.io/badge/docker-cleat-brightgreen.svg?logo=docker&style=flat" alt="Docker"></a>
+  <a href="https://hub.docker.com/r/cmh970938523/cleat"><img src="https://img.shields.io/docker/pulls/cmh970938523/cleat.svg" alt="Docker pulls"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.8+-blue.svg" alt="Python"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
 </p>
@@ -22,69 +22,69 @@
   <a href="#citation">Citation</a>
 </p>
 
-GLEAT is a Python toolbox for studying cortical folding through gyral landmarks. It extracts three-hinge gyri (3HGs) and gyral peaks
+CLEAT is a Python toolbox for studying cortical folding through cortical landmarks. It extracts three-hinge gyri (3HGs) and gyral peaks
 from an individual's white surface, maps them to common surface coordinate, and provides tools to analyse them in individuals and populations:
 landmark maps and densities, a population template, communities of 3HGs, and folding-based cortical similarity networks. Surfaces
 from most widely used reconstruction pipelines are supported.
 
 <p align="center">
-  <img src="docs/assets/overview.png" alt="Example outputs of GLEAT" width="100%">
+  <img src="docs/assets/overview.png" alt="Example outputs of CLEAT" width="100%">
 </p>
 
 ## Installation
 
-GLEAT is most easily run from its Docker image:
+CLEAT is most easily run from its Docker image:
 
 ```bash
-docker pull cmh970938523/gleat:1.0.0
+docker pull cmh970938523/cleat:1.0.0
 ```
 
 > [!NOTE]
 > FreeSurfer needs a [license file](https://surfer.nmr.mgh.harvard.edu/registration.html). It is free but not included in the image,
 > and is mounted at `/license.txt` when the container runs.
 
-GLEAT can also be installed with pip. FreeSurfer, Connectome Workbench and MSM are then installed separately and found through the
+CLEAT can also be installed with pip. FreeSurfer, Connectome Workbench and MSM are then installed separately and found through the
 `FREESURFER_HOME`, `WB_COMMAND` and `MSM_BIN` environment variables. The `community` extra adds PyTorch and POT, which the 3HG
 communities require.
 
 ```bash
-pip install "gleat[community] @ git+https://github.com/m1nhengChen/GLEAT.git"
-gleat check
+pip install "cleat[community] @ git+https://github.com/m1nhengChen/CLEAT.git"
+cleat check
 ```
 
 ## Usage
 
-The landmarks of a hemisphere are extracted with `gleat run`, here for a FreeSurfer subject:
+The landmarks of a hemisphere are extracted with `cleat run`, here for a FreeSurfer subject:
 
 ```bash
 docker run --rm --user $(id -u):$(id -g) \
   -v /path/to/license.txt:/license.txt:ro \
   -v /path/to/sub-01:/data \
-  cmh970938523/gleat:1.0.0 run --surf /data/surf/lh.white --hemi lh --out /data/gleat --peaks
+  cmh970938523/cleat:1.0.0 run --surf /data/surf/lh.white --hemi lh --out /data/cleat --peaks
 ```
 
-With a local installation the command starts with `gleat run`. Most of the run time, 30 to 60 minutes per hemisphere, is spent on the
+With a local installation the command starts with `cleat run`. Most of the run time, 30 to 60 minutes per hemisphere, is spent on the
 registration to fsaverage.
 
 The outputs of several participants are then analysed with the other commands:
 
 ```bash
 # population density and template zones
-gleat density --ids-list lh_files.txt --hemi lh --out lh_density.shape.gii
-gleat template assign --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --template hcpya --out sub-01_lh_zones.tsv
+cleat density --ids-list lh_files.txt --hemi lh --out lh_density.shape.gii
+cleat template assign --ids sub-01/cleat/lh.3hg.fsaverage.txt --hemi lh --template hcpya --out sub-01_lh_zones.tsv
 
 # individual maps and their similarity
-gleat map --ids sub-01/gleat/lh.3hg.fsaverage.txt --hemi lh --method geodesic --out sub-01_lh_map.shape.gii
-gleat similarity --ids sub-01/gleat/lh.3hg.fsaverage.txt sub-02/gleat/lh.3hg.fsaverage.txt --hemi lh
+cleat map --ids sub-01/cleat/lh.3hg.fsaverage.txt --hemi lh --method geodesic --out sub-01_lh_map.shape.gii
+cleat similarity --ids sub-01/cleat/lh.3hg.fsaverage.txt sub-02/cleat/lh.3hg.fsaverage.txt --hemi lh
 
 # 3HG communities, matched across participants
-gleat community partition --run sub-01/gleat --hemi lh
-gleat community match --hemi lh --list subjects_lh.tsv --template sub-01 --out communities_lh.tsv
+cleat community partition --run sub-01/cleat --hemi lh
+cleat community match --hemi lh --list subjects_lh.tsv --template sub-01 --out communities_lh.tsv
 
 # cortical similarity network
-gleat mind --surf sub-01/surf/lh.white sub-01/surf/rh.white \
-           --3hg sub-01/gleat/lh.3hg.native.tsv sub-01/gleat/rh.3hg.native.tsv \
-           --feature curv sulc thickness volume area --out sub-01/gleat/sub-01
+cleat mind --surf sub-01/surf/lh.white sub-01/surf/rh.white \
+           --3hg sub-01/cleat/lh.3hg.native.tsv sub-01/cleat/rh.3hg.native.tsv \
+           --feature curv sulc thickness volume area --out sub-01/cleat/sub-01
 ```
 
 Maps, densities and templates can be computed from gyral peaks (`lh.peak.fsaverage.txt`) in the same way as from 3HGs. For community
@@ -95,20 +95,20 @@ thickness on fsaverage, such as the files written by `recon-all -qcache`.
 
 | Command | Description |
 |---|---|
-| `gleat run` | Extract the 3HGs, and optionally the gyral peaks, of one hemisphere |
-| `gleat map` | Individual landmark map, Gaussian or geodesic |
-| `gleat density` | Population landmark density |
-| `gleat similarity` | Spatial correlation between two landmark maps |
-| `gleat template build`, `assign` | Build a population template, or assign landmarks to its zones |
-| `gleat community partition`, `match` | Partition 3HGs into communities, and match communities across participants |
-| `gleat mind` | Gyral folding-based cortical similarity network |
-| `gleat check` | Check the external programs and the FreeSurfer license |
+| `cleat run` | Extract the 3HGs, and optionally the gyral peaks, of one hemisphere |
+| `cleat map` | Individual landmark map, Gaussian or geodesic |
+| `cleat density` | Population landmark density |
+| `cleat similarity` | Spatial correlation between two landmark maps |
+| `cleat template build`, `assign` | Build a population template, or assign landmarks to its zones |
+| `cleat community partition`, `match` | Partition 3HGs into communities, and match communities across participants |
+| `cleat mind` | Gyral folding-based cortical similarity network |
+| `cleat check` | Check the external programs and the FreeSurfer license |
 
-Options are listed by `gleat <command> --help`.
+Options are listed by `cleat <command> --help`.
 
 ### Inputs
 
-GLEAT takes the white surface of one hemisphere.
+CLEAT takes the white surface of one hemisphere.
 
 | Pipeline | Surface |
 |---|---|
@@ -121,7 +121,7 @@ GLEAT takes the white surface of one hemisphere.
 
 ### Outputs
 
-For each hemisphere, `gleat run` writes:
+For each hemisphere, `cleat run` writes:
 
 | File | Content |
 |---|---|
@@ -133,14 +133,14 @@ For each hemisphere, `gleat run` writes:
 | `lh.zones.tsv`, `lh.zone_counts.tsv` | Template zone of each 3HG, and 3HGs per zone |
 | `lh.report.json` | Processing summary and registration quality |
 
-`gleat community partition` adds `lh.community.tsv`, the community of each 3HG.
+`cleat community partition` adds `lh.community.tsv`, the community of each 3HG.
 
 <details>
 <summary><b>Troubleshooting</b></summary>
 
 | Problem | Solution |
 |---|---|
-| `gleat check` reports a missing program | Check the environment variables and shared libraries, or use the Docker image |
+| `cleat check` reports a missing program | Check the environment variables and shared libraries, or use the Docker image |
 | The FreeSurfer license is not found | Mount it at `/license.txt`, or set `FS_LICENSE` |
 | Low `sulc_r_vs_fsaverage` in `lh.report.json` | Check the hemisphere, the units and that the surface is not mirrored |
 | A CIVET surface registers poorly | Pass the linear transform with `--xfm` |
@@ -150,7 +150,7 @@ For each hemisphere, `gleat run` writes:
 ## Methods
 
 <p align="center">
-  <img src="docs/assets/pipeline.png" alt="GLEAT processing steps" width="100%">
+  <img src="docs/assets/pipeline.png" alt="CLEAT processing steps" width="100%">
 </p>
 
 Each white surface is registered to fsaverage and remeshed to a uniform resolution. GyralNet traces its gyral skeleton, whose junctions
@@ -159,7 +159,7 @@ are the 3HGs, and gyral peaks are found as local maxima of gyral height. The met
 
 ## Citation
 
-If you use GLEAT, please cite:
+If you use CLEAT, please cite:
 
 - Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu D. Three-hinge gyri in the human cerebral cortex: test–retest reliability,
   individual specificity, and population-level reproducibility. In preparation, 2026.
@@ -175,21 +175,21 @@ If you use GLEAT, please cite:
   networks reveal distinct organizational patterns in Alzheimer's disease and Lewy body dementia. *Imaging Neuroscience*
   4:IMAG.a.1322, 2026. [doi:10.1162/IMAG.a.1322](https://doi.org/10.1162/IMAG.a.1322)
 
-Geodesic landmark maps (`gleat map --method geodesic`):
+Geodesic landmark maps (`cleat map --method geodesic`):
 
 - Chen M, Chen T, Cao C, Zhang J, Su L, Liu T, Zhu D. Folding-fiducial geodesic representation for morphometric similarity networks in
   neurodegenerative disease characterization. *IEEE 23rd International Symposium on Biomedical Imaging (ISBI)*, 1–4, 2026.
   [doi:10.1109/ISBI61048.2026.11515351](https://doi.org/10.1109/ISBI61048.2026.11515351)
 
-3HG communities (`gleat community`):
+3HG communities (`cleat community`):
 
 - Chen M, Chen T, Zhuang Y, Cao C, Zhang J, Liu T, Zhang L, Zhu D. Community-level modeling of gyral folding patterns for robust and
   anatomically informed individualized brain mapping. *NeuroImage* 338:122037, 2026.
   [doi:10.1016/j.neuroimage.2026.122037](https://doi.org/10.1016/j.neuroimage.2026.122037)
 
-Cortical similarity networks (`gleat mind`): Chen et al. (2026), *Imaging Neuroscience*, listed above.
+Cortical similarity networks (`cleat mind`): Chen et al. (2026), *Imaging Neuroscience*, listed above.
 
-GLEAT also builds on:
+CLEAT also builds on:
 
 - **3HGs.** Li K, et al. Gyral folding pattern analysis via surface profiling. *NeuroImage* 52(4):1202–1214, 2010.
 - **Gyral peaks.** Zhang S, Zhang T, He Z, Li X, Zhang L, Zhu D, Jiang X, Liu T, Han J, Guo L. Gyral peaks and
@@ -269,7 +269,7 @@ GLEAT also builds on:
 
 ## License
 
-GLEAT is research software and is not intended for clinical use. Its code is released under the [MIT License](LICENSE).
+CLEAT is research software and is not intended for clinical use. Its code is released under the [MIT License](LICENSE).
 
 Third-party software and data keep their own licenses, listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
@@ -285,8 +285,8 @@ Third-party software and data keep their own licenses, listed in [`THIRD_PARTY_N
 | Connectome Workbench 2.1.0 | Docker image | GPLv2+, [source](https://github.com/Washington-University/workbench/tree/v2.1.0) |
 | MSM HOCR v3 | Docker image | Non-commercial research use |
 | PyTorch | Docker image | BSD-3-Clause |
-| HCP Pipelines files | `gleat/resources/` | HCP Pipelines license |
-| Template `hcpya` | `gleat/resources/` | WU-Minn HCP Open Access Data Use Terms |
+| HCP Pipelines files | `cleat/resources/` | HCP Pipelines license |
+| Template `hcpya` | `cleat/resources/` | WU-Minn HCP Open Access Data Use Terms |
 
 </details>
 

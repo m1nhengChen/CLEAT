@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150" role="img" aria-label="GLEAT">
-  <title>GLEAT</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150" role="img" aria-label="CLEAT">
+  <title>CLEAT</title>
   <circle cx="75" cy="75" r="66" fill="#3D5A98" fill-opacity="0.08"/>
   <g fill="none" stroke="#3D5A98" stroke-width="11" stroke-linecap="round">
     <path d="M75 75 C 71 54, 82 36, 75 15"/>

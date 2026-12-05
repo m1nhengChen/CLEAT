@@ -1,18 +1,18 @@
-r"""Command-line interface of GLEAT.
+r"""Command-line interface of CLEAT.
 
 Usage
 -----
 ::
 
-    gleat run --surf lh.white --hemi lh --out results/sub-01
-    gleat map --ids lh.3hg.fsaverage.txt --hemi lh --out lh.map.shape.gii
-    gleat density --ids-list subjects_lh.txt --hemi lh --out lh.density.shape.gii
-    gleat similarity --ids a/lh.3hg.fsaverage.txt b/lh.3hg.fsaverage.txt --hemi lh
-    gleat template build --ids-list subjects_lh.txt --hemi lh --out my_template_lh.npz
-    gleat template assign --ids lh.3hg.fsaverage.txt --hemi lh --out lh.zones.tsv
-    gleat mind --surf lh.white rh.white --3hg lh.3hg.native.tsv rh.3hg.native.tsv \
+    cleat run --surf lh.white --hemi lh --out results/sub-01
+    cleat map --ids lh.3hg.fsaverage.txt --hemi lh --out lh.map.shape.gii
+    cleat density --ids-list subjects_lh.txt --hemi lh --out lh.density.shape.gii
+    cleat similarity --ids a/lh.3hg.fsaverage.txt b/lh.3hg.fsaverage.txt --hemi lh
+    cleat template build --ids-list subjects_lh.txt --hemi lh --out my_template_lh.npz
+    cleat template assign --ids lh.3hg.fsaverage.txt --hemi lh --out lh.zones.tsv
+    cleat mind --surf lh.white rh.white --3hg lh.3hg.native.tsv rh.3hg.native.tsv \
                --feature curv sulc thickness volume area --out sub-01
-    gleat check
+    cleat check
 
 An ``--ids-list`` file holds one path per line, each to a participant's
 ``<hemi>.3hg.fsaverage.txt`` (one acquisition per participant).
@@ -35,10 +35,10 @@ HEMIS = ["lh", "rh"]
 # Parser
 # ----------------------------------------------------------------------------
 def build_parser() -> argparse.ArgumentParser:
-    """Build the ``gleat`` argument parser."""
+    """Build the ``cleat`` argument parser."""
     ap = argparse.ArgumentParser(
-        prog="gleat",
-        description="GLEAT - Gyral Landmark Extraction and Analysis Toolbox: three-hinge gyral (3HG) landmarks "
+        prog="cleat",
+        description="CLEAT - Cortical Landmark Extraction and Analysis Toolbox: cortical landmarks (three-hinge gyri, gyral peaks) "
         "from the white surface of any reconstruction package.",
     )
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -114,14 +114,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--surf",
         nargs="+",
         required=True,
-        help="surface of each hemisphere (any format read by gleat run, or the <hemi>.white.prepared.vtk of gleat run)",
+        help="surface of each hemisphere (any format read by cleat run, or the <hemi>.white.prepared.vtk of cleat run)",
     )
     n.add_argument(
         "--3hg",
         dest="hg",
         nargs="+",
         required=True,
-        help="3HGs of each hemisphere: <hemi>.3hg.native.tsv of gleat run, or a text list of vertex indices of --surf",
+        help="3HGs of each hemisphere: <hemi>.3hg.native.tsv of cleat run, or a text list of vertex indices of --surf",
     )
     n.add_argument(
         "--feature",
@@ -145,7 +145,7 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("community", help="3HG communities (partition) and their correspondence across participants (match)")
     csub = c.add_subparsers(dest="ccmd", required=True)
     cp = csub.add_parser("partition", help="partition one hemisphere's 3HGs into communities")
-    cp.add_argument("--run", required=True, help="output directory of gleat run (with registration)")
+    cp.add_argument("--run", required=True, help="output directory of cleat run (with registration)")
     cp.add_argument("--hemi", required=True, choices=HEMIS)
     cp.add_argument("--k", type=int, default=48, help="number of communities (default 48)")
     cp.add_argument("--atlas", default="a2009s", choices=["a2009s", "DK", "DKT"], help="atlas of the node features (default a2009s, Destrieux)")
@@ -171,7 +171,7 @@ def build_parser() -> argparse.ArgumentParser:
 # ----------------------------------------------------------------------------
 def _read_id_list(path: str) -> list:
     """Read an ``--ids-list`` file (one 3HG file per line)."""
-    from .maps import read_ids
+    from .analysis.maps import read_ids
 
     return [read_ids(line.strip()) for line in open(path) if line.strip()]
 
@@ -185,14 +185,14 @@ def _landmark_map(maps, ids: np.ndarray, a: argparse.Namespace) -> np.ndarray:
 
 def _cmd_fsaverage(a: argparse.Namespace) -> None:
     """Run the fsaverage commands: map, density, similarity and template."""
-    from . import maps, template
+    from .analysis import maps, template
 
     if a.cmd == "map":
         if a.surf is not None:
             if a.method != "geodesic":
-                sys.exit("gleat map: --surf is only used with --method geodesic")
-            from .mind import read_landmarks
-            from .surface import read_surface
+                sys.exit("cleat map: --surf is only used with --method geodesic")
+            from .analysis.mind import read_landmarks
+            from .io.surface import read_surface
 
             vertices, faces = read_surface(a.surf, keep_order=True)
             values = maps.geodesic_map(read_landmarks(a.ids, vertices), vertices=vertices, faces=faces)
@@ -220,7 +220,7 @@ def _surface_feature(surf_path: str, hemi: str, name: str) -> np.ndarray:
         data = pv.read(surf_path).point_data
         if name in data:
             return np.asarray(data[name], float).ravel()
-    from .mind import read_vertex_map
+    from .analysis.mind import read_vertex_map
 
     path = os.path.join(os.path.dirname(os.path.abspath(surf_path)), f"{hemi}.{name}")
     if not os.path.exists(path):
@@ -229,12 +229,12 @@ def _surface_feature(surf_path: str, hemi: str, name: str) -> np.ndarray:
 
 
 def _cmd_mind(a: argparse.Namespace) -> None:
-    """Run ``gleat mind``."""
-    from . import mind
-    from .surface import read_surface
+    """Run ``cleat mind``."""
+    from .analysis import mind
+    from .io.surface import read_surface
 
     if not len(a.hemi) == len(a.surf) == len(a.hg):
-        sys.exit("gleat mind: give one --surf and one --3hg per --hemi")
+        sys.exit("cleat mind: give one --surf and one --3hg per --hemi")
     surfaces, seeds, features = {}, {}, {}
     for k, (hemi, surf_path, hg_path) in enumerate(zip(a.hemi, a.surf, a.hg)):
         vertices, faces = read_surface(surf_path, keep_order=True)  # 3HG indices and features refer to the file's vertices
@@ -245,7 +245,7 @@ def _cmd_mind(a: argparse.Namespace) -> None:
             name, _, files = spec.partition("=")
             x = mind.read_vertex_map(files.split(",")[k]) if files else _surface_feature(surf_path, hemi, name)
             if len(x) != len(vertices):
-                sys.exit(f"gleat mind: feature '{name}' has {len(x)} values, {hemi} surface has {len(vertices)} vertices")
+                sys.exit(f"cleat mind: feature '{name}' has {len(x)} values, {hemi} surface has {len(vertices)} vertices")
             columns.append(x)
         features[hemi] = np.column_stack(columns)
     matrix, nodes = mind.hemisphere_mind(
@@ -253,12 +253,12 @@ def _cmd_mind(a: argparse.Namespace) -> None:
         drop_zero=not a.keep_zero, kde=a.kde, kde_n=a.kde_n, seed=a.seed,
     )  # fmt: skip
     mind.save(a.out, matrix, nodes)
-    print(f"[gleat mind] {len(nodes)} nodes -> {a.out}_mind.txt, {a.out}_mind_nodes.tsv")
+    print(f"[cleat mind] {len(nodes)} nodes -> {a.out}_mind.txt, {a.out}_mind_nodes.tsv")
 
 
 def _cmd_community(a: argparse.Namespace) -> None:
-    """Run ``gleat community partition`` or ``gleat community match``."""
-    from . import community
+    """Run ``cleat community partition`` or ``cleat community match``."""
+    from .analysis import community
 
     if a.ccmd == "partition":
         tracemap = None
@@ -267,31 +267,31 @@ def _cmd_community(a: argparse.Namespace) -> None:
         try:
             result = community.partition_run(a.run, a.hemi, k=a.k, atlas=a.atlas, annot=a.annot, tracemap=tracemap, seed=a.seed, device=a.device)
         except (ValueError, FileNotFoundError) as error:
-            sys.exit(f"gleat community: {error}")
+            sys.exit(f"cleat community: {error}")
         out = a.out or os.path.join(a.run, f"{a.hemi}.community.tsv")
         community.write_partition(out, result)
-        print(f"[gleat community] {len(result['vertex'])} 3HGs, {a.k} communities ({result['epochs']} epochs) -> {out}")
+        print(f"[cleat community] {len(result['vertex'])} 3HGs, {a.k} communities ({result['epochs']} epochs) -> {out}")
         return
 
     import csv
 
     entries = {row["subject"]: row for row in csv.DictReader(open(a.list), delimiter="\t")}
     if a.template not in entries:
-        sys.exit(f"gleat community match: template {a.template} is not in --list")
+        sys.exit(f"cleat community match: template {a.template} is not in --list")
     try:
         mappings = community.match_group(entries, a.template, a.hemi)
     except ValueError as error:
-        sys.exit(f"gleat community match: {error}")
+        sys.exit(f"cleat community match: {error}")
     with open(a.out, "w") as fh:
         fh.write("subject\tcommunity\ttemplate_community\n")
         for subject, mapping in mappings.items():
             fh.write("".join(f"{subject}\t{c}\t{t}\n" for c, t in sorted(mapping.items())))
-    print(f"[gleat community match] {len(mappings)} participants matched to {a.template} -> {a.out}")
+    print(f"[cleat community match] {len(mappings)} participants matched to {a.template} -> {a.out}")
 
 
 def _cmd_check() -> None:
-    """Run ``gleat check``: each external program must start (all shared libraries found)."""
-    from .register import tools
+    """Run ``cleat check``: each external program must start (all shared libraries found)."""
+    from .core.register import tools
 
     def starts(command: list) -> bool:
         try:
@@ -318,7 +318,7 @@ def _cmd_check() -> None:
 
 
 def main(argv: list | None = None) -> None:
-    """Entry point of the ``gleat`` command."""
+    """Entry point of the ``cleat`` command."""
     a = build_parser().parse_args(argv)
     if a.cmd in ("map", "density", "similarity", "template"):
         _cmd_fsaverage(a)
@@ -329,7 +329,7 @@ def main(argv: list | None = None) -> None:
     elif a.cmd == "check":
         _cmd_check()
     else:
-        from .pipeline import run
+        from .extract.pipeline import run
 
         run(a.surf, a.hemi, a.out, fmt=a.format, xfm=a.xfm, cortex=a.cortex, register=not a.no_register, keep=a.keep,
             maps_and_zones=not a.no_maps, template=a.template, peaks=a.peaks, peak_radius=a.peak_radius)  # fmt: skip

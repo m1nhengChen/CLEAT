@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 import pyvista as pv
 
-from gleat.peaks import gyral_peaks
+from cleat.extract.peaks import gyral_peaks
 
 
 def bumpy_sphere(centres: np.ndarray, heights: np.ndarray, width: float = 3.0, radius: float = 50.0):

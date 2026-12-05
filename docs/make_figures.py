@@ -1,11 +1,11 @@
-"""Render the example figures of the README from the outputs of one ``gleat run``.
+"""Render the example figures of the README from the outputs of one ``cleat run``.
 
 Usage::
 
     python docs/make_figures.py --run OUT_DIR --mind PREFIX --out docs/assets
 
-``OUT_DIR`` is a ``gleat run`` output directory (left hemisphere), ``PREFIX`` the
-``--out`` prefix of a left-hemisphere ``gleat mind`` run. fsaverage
+``OUT_DIR`` is a ``cleat run`` output directory (left hemisphere), ``PREFIX`` the
+``--out`` prefix of a left-hemisphere ``cleat mind`` run. fsaverage
 is read from ``$FREESURFER_HOME/subjects/fsaverage``. The README figures have a white
 background.
 """
@@ -25,8 +25,8 @@ import pyvista as pv
 from nibabel.freesurfer import read_geometry
 from scipy.sparse import coo_matrix, diags
 
-from gleat import maps
-from gleat import template as templates
+from cleat.analysis import maps
+from cleat.analysis import template as templates
 
 TERRACOTTA = "#C2583D"
 PEAK_BLUE = "#3D5A98"

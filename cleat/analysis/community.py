@@ -13,8 +13,8 @@ profile) supplied by the user.
 
 Typical use
 -----------
->>> result = partition_run("sub-01/gleat", "lh")          # after ``gleat run``
->>> write_partition("sub-01/gleat/lh.community.tsv", result)
+>>> result = partition_run("sub-01/cleat", "lh")          # after ``cleat run``
+>>> write_partition("sub-01/cleat/lh.community.tsv", result)
 >>> mappings = match_group(entries, template="sub-01", hemi="lh")
 
 References
@@ -552,7 +552,7 @@ def refine_assignment(assignment: np.ndarray, adjacency: sp.spmatrix, features: 
 
 
 # ----------------------------------------------------------------------------
-# Partition of a gleat run
+# Partition of a cleat run
 # ----------------------------------------------------------------------------
 def skeleton_edges(path: str) -> np.ndarray:
     """Vertex pairs joined along the polylines of a skeleton VTK file (``<hemi>.skeleton.vtk``)."""
@@ -576,12 +576,12 @@ def partition_run(
     seed: int = 42,
     device: str = "cpu",
 ) -> dict:
-    """Partition the 3HGs of a ``gleat run`` output into communities.
+    """Partition the 3HGs of a ``cleat run`` output into communities.
 
     Parameters
     ----------
     run : str
-        Output directory of ``gleat run`` (made with registration).
+        Output directory of ``cleat run`` (made with registration).
     hemi : {"lh", "rh"}
         Hemisphere.
     k : int, default 48

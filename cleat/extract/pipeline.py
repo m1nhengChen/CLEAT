@@ -1,4 +1,4 @@
-"""End-to-end processing of one hemisphere (``gleat run``).
+"""End-to-end processing of one hemisphere (``cleat run``).
 
 Read -> prepare -> register to fsaverage (optional) -> GyralNet -> outputs.
 
@@ -34,8 +34,9 @@ import time
 
 import numpy as np
 
-from . import __version__
-from . import surface as S
+from .. import __version__
+from ..core.mesh import prepare
+from ..io.surface import read_surface
 
 __all__ = ["run", "gyralnet_module", "gyralnet_defaults"]
 
@@ -47,8 +48,8 @@ GN_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gyralnet.py"
 # GyralNet access
 # ----------------------------------------------------------------------------
 def gyralnet_module():
-    """Import :mod:`gleat.gyralnet` as a fresh module (its globals are per-run state)."""
-    spec = importlib.util.spec_from_file_location("gleat_gyralnet", GN_PATH)
+    """Import :mod:`cleat.extract.gyralnet` as a fresh module (its globals are per-run state)."""
+    spec = importlib.util.spec_from_file_location("cleat_gyralnet", GN_PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -82,7 +83,7 @@ def write_label(path: str, mask: np.ndarray, vertices: np.ndarray) -> None:
     """Write a cortex mask as a FreeSurfer ASCII label."""
     idx = np.where(mask)[0]
     with open(path, "w") as fh:
-        fh.write(f"#!ascii label (gleat cortex)\n{len(idx)}\n")
+        fh.write(f"#!ascii label (cleat cortex)\n{len(idx)}\n")
         fh.write("".join(f"{v} {vertices[v, 0]:.3f} {vertices[v, 1]:.3f} {vertices[v, 2]:.3f} 0\n" for v in idx))
 
 
@@ -144,7 +145,7 @@ def run(
     out : str
         Output directory.
     fmt : str, default "auto"
-        Surface format (see :func:`gleat.surface.read_surface`).
+        Surface format (see :func:`cleat.io.surface.read_surface`).
     xfm : str, optional
         CIVET only: ``t1_tal.xfm`` mapping the surface back to native space.
     cortex : str, optional
@@ -161,7 +162,7 @@ def run(
     template : str, default "hcpya"
         Template for the zone assignment (released name or ``.npz`` path).
     peaks : bool, default False
-        Also extract gyral peaks (see :mod:`gleat.peaks`). They are found on the
+        Also extract gyral peaks (see :mod:`cleat.extract.peaks`). They are found on the
         same 0.89 mm remeshed surface and with the same curvature and sulcal
         depth as the 3HGs, then mapped to the nearest input vertex.
     peak_radius : float, default 8.0
@@ -178,23 +179,23 @@ def run(
     os.makedirs(out, exist_ok=True)
     work = os.path.join(out, f"{hemi}.work")
     os.makedirs(work, exist_ok=True)
-    log = (lambda *a: print(f"[gleat {hemi}]", *a, flush=True)) if verbose else (lambda *a: None)
+    log = (lambda *a: print(f"[cleat {hemi}]", *a, flush=True)) if verbose else (lambda *a: None)
 
     # 1. read and prepare
-    V0, F0 = S.read_surface(surf, fmt, xfm)
-    V, F, cap, prep = S.prepare(V0, F0)
+    V0, F0 = read_surface(surf, fmt, xfm)
+    V, F, cap, prep = prepare(V0, F0)
     log(f"read {len(V0)} vertices; prepared mesh {prep['n_vertices']} vertices, Euler {prep['euler']}, "
         f"{prep['holes_closed_vertices']} vertices added to close holes")  # fmt: skip
     if prep["euler"] != 2:
         log(f"WARNING: surface is not of spherical topology (Euler {prep['euler']}); registration and extraction are attempted anyway")
     mesh_path = os.path.join(work, f"{hemi}.white.vtk")
     pv.PolyData(V, np.c_[np.full(len(F), 3), F].ravel()).save(mesh_path)
-    report = dict(gleat_version=__version__, input=os.path.abspath(surf), format=fmt, hemi=hemi, preparation=prep)
+    report = dict(cleat_version=__version__, input=os.path.abspath(surf), format=fmt, hemi=hemi, preparation=prep)
 
     # 2. registration (cortex mask from fsaverage) or a user cortex definition
     to_fsaverage = None
     if register:
-        from .register import register as register_to_fsaverage
+        from ..core.register import register as register_to_fsaverage
 
         log("registering to fsaverage (FreeSurfer spherical initialisation + MSMSulc) ...")
         reg = register_to_fsaverage(V, F, hemi, work, cap=cap, keep=keep)
@@ -265,8 +266,8 @@ def run(
             np.savetxt(os.path.join(out, f"{hemi}.peak.fsaverage.txt"), peak_fsaverage, fmt="%d")
             report["n_peak_fsaverage"] = int(len(peak_fsaverage))
         if maps_and_zones:
-            from . import maps
-            from . import template as templates
+            from ..analysis import maps
+            from ..analysis import template as templates
 
             maps.save_map(os.path.join(out, f"{hemi}.3hg_map.shape.gii"), maps.individual_map(hg_fsaverage, hemi))
             T = templates.load(template, hemi)

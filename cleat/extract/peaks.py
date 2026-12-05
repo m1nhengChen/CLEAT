@@ -4,7 +4,7 @@ A vertex is a gyral peak if it lies on convex cortex and its gyral height
 (-sulcal depth) is the largest of all vertices within a geodesic radius
 (default 8 mm) around it. This follows the definition of Zhang et al. (2023),
 whose reference implementation searches a 4-ring neighbourhood on the HCP
-32k_fs_LR mesh (about 2 mm vertex spacing). GLEAT uses a radius in millimetres
+32k_fs_LR mesh (about 2 mm vertex spacing). CLEAT uses a radius in millimetres
 instead, so that the result does not depend on the mesh resolution.
 
 Sign convention

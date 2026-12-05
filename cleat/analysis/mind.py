@@ -233,7 +233,7 @@ def read_vertex_map(path: str) -> np.ndarray:
 def read_landmarks(path: str, vertices: np.ndarray) -> np.ndarray:
     """Read 3HG seed vertices of a surface.
 
-    ``*.tsv`` files written by ``gleat run`` (``<hemi>.3hg.native.tsv``) are
+    ``*.tsv`` files written by ``cleat run`` (``<hemi>.3hg.native.tsv``) are
     matched to the nearest vertex of ``vertices`` by their coordinates, so the
     network can be computed on the original input surface; any other file is a
     list of vertex indices of ``vertices`` (one per line, ``#`` comments allowed).
