@@ -22,8 +22,8 @@
   <a href="#citation">Citation</a>
 </p>
 
-CLEAT is a Python toolbox for studying cortical folding through cortical landmarks. It extracts three-hinge gyri (3HGs) and gyral peaks
-from an individual's white surface, maps them to common surface coordinate, and provides tools to analyse them in individuals and populations:
+CLEAT is a Python toolbox for studying cortical folding through cortical landmarks. It extracts three-hinge gyri (3HGs), gyral peaks and
+sulcal pits from an individual's white surface, maps them to common surface coordinate, and provides tools to analyse them in individuals and populations:
 landmark maps and densities, a population template, communities of 3HGs, and folding-based cortical similarity networks. Surfaces
 from most widely used reconstruction pipelines are supported.
 
@@ -54,13 +54,13 @@ cleat check
 
 ## Usage
 
-The landmarks of a hemisphere are extracted with `cleat extract`, here 3HGs and gyral peaks for a FreeSurfer subject:
+The landmarks of a hemisphere are extracted with `cleat extract`, here 3HGs, gyral peaks and sulcal pits for a FreeSurfer subject:
 
 ```bash
 docker run --rm --user $(id -u):$(id -g) \
   -v /path/to/license.txt:/license.txt:ro \
   -v /path/to/sub-01:/data \
-  cmh970938523/cleat:1.0.0 extract --surf /data/surf/lh.white --hemi lh --out /data/cleat --type 3hg peak
+  cmh970938523/cleat:1.0.0 extract --surf /data/surf/lh.white --hemi lh --out /data/cleat --type 3hg peak pit
 ```
 
 With a local installation the command starts with `cleat extract`. Most of the run time, 30 to 60 minutes per hemisphere, is spent on the
@@ -87,7 +87,8 @@ cleat mind --surf sub-01/surf/lh.white sub-01/surf/rh.white \
            --feature curv sulc thickness volume area --out sub-01/cleat/sub-01
 ```
 
-Maps, densities and templates can be computed from gyral peaks (`lh.peak.tsv`) in the same way as from 3HGs. For community
+Maps, densities and templates can be computed from gyral peaks (`lh.peak.tsv`) and sulcal pits (`lh.pit.tsv`) in the same way as
+from 3HGs. For community
 matching, `subjects_lh.tsv` lists each participant's community file together with its curvature, sulcal depth, surface area and
 thickness on fsaverage, such as the files written by `recon-all -qcache`.
 
@@ -95,7 +96,7 @@ thickness on fsaverage, such as the files written by `recon-all -qcache`.
 
 | Command | Description |
 |---|---|
-| `cleat extract` | Extract the landmarks of one hemisphere: 3HGs (`--type 3hg`, default) and gyral peaks (`--type peak`) |
+| `cleat extract` | Extract the landmarks of one hemisphere: 3HGs (`--type 3hg`, default), gyral peaks (`peak`) and sulcal pits (`pit`) |
 | `cleat map` | Individual landmark map, Gaussian or geodesic |
 | `cleat density` | Population landmark density |
 | `cleat similarity` | Spatial correlation between two landmark maps |
@@ -125,8 +126,8 @@ For each hemisphere, `cleat extract` writes:
 
 | File | Content |
 |---|---|
-| `lh.3hg.tsv`, `lh.peak.tsv` | Landmarks of each type: vertex and coordinates on the individual surface, and fsaverage vertex |
-| `lh.3hg.json`, `lh.peak.json` | Description of each landmark file: columns, extraction method and parameters |
+| `lh.3hg.tsv`, `lh.peak.tsv`, `lh.pit.tsv` | Landmarks of each type: vertex and coordinates on the individual surface, and fsaverage vertex |
+| `lh.3hg.json`, `lh.peak.json`, `lh.pit.json` | Description of each landmark file: columns, extraction method and parameters |
 | `lh.skeleton.vtk` | Gyral skeleton |
 | `lh.white.prepared.vtk` | Processed surface with curvature, sulcal depth and fsaverage correspondence |
 | `lh.3hg_map.shape.gii` | Individual 3HG map on fsaverage |
@@ -154,7 +155,7 @@ For each hemisphere, `cleat extract` writes:
 </p>
 
 Each white surface is registered to fsaverage and remeshed to a uniform resolution. GyralNet traces its gyral skeleton, whose junctions
-are the 3HGs, and gyral peaks are found as local maxima of gyral height. The methods of each step and analysis are described in
+are the 3HGs; gyral peaks are local maxima of gyral height, and sulcal pits the deepest points of the sulcal basins. The methods of each step and analysis are described in
 [docs/methods.md](docs/methods.md).
 
 ## Citation
@@ -194,6 +195,12 @@ CLEAT also builds on:
 - **3HGs.** Li K, et al. Gyral folding pattern analysis via surface profiling. *NeuroImage* 52(4):1202–1214, 2010.
 - **Gyral peaks.** Zhang S, Zhang T, He Z, Li X, Zhang L, Zhu D, Jiang X, Liu T, Han J, Guo L. Gyral peaks and
   patterns in human brains. *Cerebral Cortex* 33(11):6708–6722, 2023. [doi:10.1093/cercor/bhac537](https://doi.org/10.1093/cercor/bhac537)
+- **Sulcal pits.** Auzias G, Brun L, Deruelle C, Coulon O. Deep sulcal landmarks: algorithmic and conceptual improvements in the
+  definition and extraction of sulcal pits. *NeuroImage* 111:12–25, 2015. [doi:10.1016/j.neuroimage.2015.02.008](https://doi.org/10.1016/j.neuroimage.2015.02.008)
+  Im K, Jo HJ, Mangin JF, Evans AC, Kim SI, Lee JM. Spatial distribution of deep sulcal landmarks and hemispherical asymmetry on the
+  cortical surface. *Cerebral Cortex* 20(3):602–611, 2010. [doi:10.1093/cercor/bhp127](https://doi.org/10.1093/cercor/bhp127)
+  Boucher M, Whitesides S, Evans A. Depth potential function for folding pattern representation, registration and analysis.
+  *Medical Image Analysis* 13(2):203–214, 2009. [doi:10.1016/j.media.2008.09.001](https://doi.org/10.1016/j.media.2008.09.001)
 - **MIND.** Sebenius I, et al. Robust estimation of cortical similarity networks from brain MRI. *Nature Neuroscience* 26:1461–1471,
   2023.
 - **MSM.** Robinson EC, et al. *NeuroImage* 100:414–426, 2014, and *NeuroImage* 167:453–465, 2018.

@@ -30,6 +30,17 @@ A gyral peak is a vertex on convex cortex at which the gyral height, the negativ
 8 mm ([Zhang et al., 2023](https://doi.org/10.1093/cercor/bhac537)). This radius corresponds to the 4-ring neighbourhood of the original
 method on the HCP 32k_fs_LR mesh. Peaks are detected on the same remeshed surface as the 3HGs.
 
+## Sulcal pits
+
+Sulcal pits are the deepest points of the sulcal basins ([Im et al., 2010](https://doi.org/10.1093/cercor/bhp127);
+[Auzias et al., 2015](https://doi.org/10.1016/j.neuroimage.2015.02.008)). Depth is measured by the depth potential function
+([Boucher et al., 2009](https://doi.org/10.1016/j.media.2008.09.001)), computed from the mean curvature of the remeshed white surface with
+α = 0.03. The cortex is segmented by a watershed of this depth map, flooded from the deepest vertex. When two basins meet, the shallower
+is merged into the deeper if the ridge between them is less than 1.5 above the shallower pit and the two pits are less than 20 mm apart
+along the surface. Basins smaller than 50 mm² are then merged into the neighbouring basin with which they share the longest border. The
+distance and area thresholds are scaled to the surface area of each hemisphere. Each remaining basin gives one pit. Pits are detected on
+the same remeshed surface as the 3HGs.
+
 ## Landmark maps and density
 
 An individual landmark map can be computed in two ways. The Gaussian map sums a geodesic Gaussian kernel (σ = 2 mm) centred on each
