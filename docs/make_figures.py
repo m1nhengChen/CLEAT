@@ -1,4 +1,4 @@
-"""Render the example figures of the README from the outputs of one ``cleat extract --type 3hg peak``.
+"""Render the example figures of the README from the outputs of one ``cleat extract --type 3hg peak pit fundus``.
 
 Usage::
 
@@ -31,6 +31,8 @@ from cleat.io import landmarks
 
 TERRACOTTA = "#C2583D"
 PEAK_BLUE = "#3D5A98"
+PIT_GOLD = "#C99A2E"
+FUNDUS_TEAL = "#2E7D82"
 INK = "#24292F"  # near-black text on a white background
 GYRUS, SULCUS = np.array([0.93, 0.90, 0.86]), np.array([0.60, 0.65, 0.71])
 SULC = matplotlib.colors.LinearSegmentedColormap.from_list("sulc", ["#F2E3C2", "#C9B28A", "#7F8FA6", "#3E4C63"])
@@ -51,6 +53,18 @@ def taubin(vertices: np.ndarray, faces: np.ndarray, n: int = 20) -> np.ndarray:
     return v
 
 
+def inflate(vertices: np.ndarray, faces: np.ndarray, n: int = 80) -> np.ndarray:
+    """Plain Laplacian smoothing that opens the sulci, so that landmarks in the fundi are visible (display only)."""
+    e = np.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    a = coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(len(vertices),) * 2).tocsr()
+    a.data[:] = 1.0
+    w = diags(1.0 / np.asarray(a.sum(1)).ravel()) @ a
+    v = vertices.copy()
+    for _ in range(n):
+        v = v + 0.5 * (w @ v - v)
+    return v
+
+
 def shade_by_sulc(sulc: np.ndarray) -> np.ndarray:
     """Light gyri, darker sulci."""
     t = np.clip(0.5 + sulc / 2.0, 0, 1)[:, None]
@@ -64,9 +78,11 @@ def render(vertices, faces, rgb, path, lines=None, points=None, point_color=TERR
     normals = mesh.point_data["Normals"]
     pl = pv.Plotter(off_screen=True, window_size=(1400, 1000), lighting="light kit")
     pl.add_mesh(mesh, scalars="rgb", rgb=True, smooth_shading=True, ambient=0.25, diffuse=0.8, specular=0.1)
-    if lines is not None:
-        seg = pv.PolyData(mesh.points + 0.6 * normals, lines=np.c_[np.full(len(lines), 2), lines].ravel())
-        pl.add_mesh(seg.tube(radius=tube_r, n_sides=10), color="#1A1A1A", ambient=0.3, diffuse=0.7, smooth_shading=True)
+    line_sets = [] if lines is None else (lines if isinstance(lines, list) else [(lines, "#1A1A1A", tube_r)])
+    for pairs, colour, radius in line_sets:
+        if len(pairs):
+            seg = pv.PolyData(mesh.points + 0.6 * normals, lines=np.c_[np.full(len(pairs), 2), pairs].ravel())
+            pl.add_mesh(seg.tube(radius=radius, n_sides=10), color=colour, ambient=0.3, diffuse=0.7, smooth_shading=True)
     if points is not None:
         pts = pv.PolyData(mesh.points[points] + 0.5 * point_r * normals[points])
         sphere = pv.Sphere(radius=point_r, theta_resolution=24, phi_resolution=24)
@@ -106,17 +122,19 @@ def zone_colours(labels: np.ndarray, faces: np.ndarray) -> np.ndarray:
     return colour
 
 
-def pipeline_figure(out: str, run: str, v, f, sulc, skeleton, hg, peaks, infl, infl_faces, infl_sulc) -> None:
-    """Five-step processing figure: surface, sulcal depth, skeleton, landmarks, fsaverage."""
-    vs = taubin(v, f)
+def pipeline_figure(out: str, run: str, v, f, sulc, skeleton, fundi, hg, peaks, pits, infl, infl_faces, infl_sulc) -> None:
+    """Five-step processing figure: surface, sulcal depth, skeletons, landmarks, fsaverage."""
+    vs, vi = taubin(v, f), inflate(v, f, 25)
     plain = np.tile([0.82, 0.82, 0.82], (len(v), 1))
     depth = SULC(np.clip(0.5 + sulc / 4.0, 0, 1))[:, :3]
     base = shade_by_sulc(sulc)
+    skeletons = [(skeleton, "#1A1A1A", 0.45), (fundi, FUNDUS_TEAL, 0.45)]
+    native = [(hg, TERRACOTTA, 1.8), (peaks, PEAK_BLUE, 1.8), (pits, PIT_GOLD, 1.8)]
     steps = [
         ("White surface", lambda p: render(v, f, plain, p)),
         ("Sulcal depth", lambda p: render(vs, f, depth, p)),
-        ("Gyral skeleton", lambda p: render(vs, f, base, p, lines=skeleton)),
-        ("Landmarks", lambda p: render_two(vs, f, base, p, skeleton, hg, peaks)),
+        ("Gyral and sulcal skeletons", lambda p: render(vi, f, base, p, lines=skeletons)),
+        ("Landmarks", lambda p: render_points(vi, f, base, p, skeletons, native)),
         ("Landmarks on fsaverage", None),
     ]
     paths = []
@@ -124,59 +142,74 @@ def pipeline_figure(out: str, run: str, v, f, sulc, skeleton, hg, peaks, infl, i
         paths.append(os.path.join(out, f"_step{k}.png"))
         draw(paths[-1])
     paths.append(os.path.join(out, "_step4.png"))
-    fs_hg = landmarks.fsaverage_ids(os.path.join(run, "lh.3hg.tsv"))
-    fs_pk = landmarks.fsaverage_ids(os.path.join(run, "lh.peak.tsv"))
-    render_two(infl, infl_faces, shade_by_sulc(infl_sulc), paths[-1], None, fs_hg, fs_pk, r_hg=1.6, r_pk=1.6)
+    fs = {t: landmarks.read(os.path.join(run, f"lh.{t}.tsv")) for t in ("3hg", "peak", "pit", "fundus")}
+    fu = fs["fundus"]
+    fs_fundi = fu.fsaverage_vertex[fu.edges]
+    fs_fundi = fs_fundi[fs_fundi[:, 0] != fs_fundi[:, 1]]
+    points = [(fs["3hg"].fsaverage_ids(), TERRACOTTA, 1.6), (fs["peak"].fsaverage_ids(), PEAK_BLUE, 1.6), (fs["pit"].fsaverage_ids(), PIT_GOLD, 1.6)]
+    render_points(infl, infl_faces, shade_by_sulc(infl_sulc), paths[-1], [(fs_fundi, FUNDUS_TEAL, 0.4)], points)
 
     images = [plt.imread(p) for p in paths]
     widths = [im.shape[1] / im.shape[0] for im in images]
     gap = 0.55
     total = sum(widths) * 2.0 + gap * (len(images) - 1) + 0.3
-    fig = plt.figure(figsize=(total, 2.45), dpi=200)
+    fig = plt.figure(figsize=(total, 2.6), dpi=200)
     x = 0.15 / total
+    centres = []
     for k, (im, w) in enumerate(zip(images, widths)):
-        ax = fig.add_axes([x, 0.2, w * 2.0 / total, 0.78])
+        ax = fig.add_axes([x, 0.24, w * 2.0 / total, 0.74])
         ax.imshow(im)
         ax.axis("off")
-        cx = x + w * 2.0 / total / 2
-        fig.text(cx, 0.13, steps[k][0], ha="center", va="top", color=INK, fontsize=11)
-        if k >= 3:  # colour key for the landmarks
-            for dx, colour, name in ((-0.62, TERRACOTTA, "3HG"), (-0.02, PEAK_BLUE, "gyral peak")):
-                fig.text(cx + dx / total, 0.035, "\u25cf", ha="left", va="center", color=colour, fontsize=9)
-                fig.text(cx + (dx + 0.15) / total, 0.035, name, ha="left", va="center", color=INK, fontsize=9.5)
+        centres.append(x + w * 2.0 / total / 2)
+        fig.text(centres[-1], 0.17, steps[k][0], ha="center", va="top", color=INK, fontsize=11)
         x += w * 2.0 / total
         if k < len(images) - 1:
             fig.patches.append(
-                matplotlib.patches.FancyArrow(x + 0.12 / total, 0.59, (gap - 0.24) / total, 0, width=0.012, head_width=0.06,
+                matplotlib.patches.FancyArrow(x + 0.12 / total, 0.61, (gap - 0.24) / total, 0, width=0.012, head_width=0.06,
                                               head_length=0.1 / total, length_includes_head=True, color=INK, transform=fig.transFigure)
             )  # fmt: skip
         x += gap / total
+    # one colour key under the last two panels
+    key = [("\u25cf", TERRACOTTA, "3HG"), ("\u25cf", PEAK_BLUE, "gyral peak"), ("\u25cf", PIT_GOLD, "sulcal pit"),
+           ("\u2014", "#1A1A1A", "gyral skeleton"), ("\u2014", FUNDUS_TEAL, "sulcal fundus")]  # fmt: skip
+    items = [(fig.text(0, 0.06, mark, ha="left", va="center", color=colour, fontsize=10, fontweight="bold"),
+              fig.text(0, 0.06, name, ha="left", va="center", color=INK, fontsize=9.5)) for mark, colour, name in key]  # fmt: skip
+    renderer = fig.canvas.get_renderer()
+    width = lambda t: t.get_window_extent(renderer).width / fig.bbox.width  # noqa: E731
+    pad, sep = 0.06 / total, 0.3 / total
+    row = sum(width(m) + pad + width(n) for m, n in items) + sep * (len(items) - 1)
+    kx = (centres[3] + centres[4]) / 2 - row / 2
+    for m, n in items:
+        m.set_x(kx)
+        n.set_x(kx + width(m) + pad)
+        kx += width(m) + pad + width(n) + sep
     fig.savefig(os.path.join(out, "pipeline.png"), facecolor="white")
     plt.close(fig)
     for p in paths:
         os.remove(p)
 
 
-def render_two(vertices, faces, rgb, path, lines, hg, peaks, r_hg=1.8, r_pk=1.8):
-    """Surface with skeleton (optional), 3HGs (terracotta) and gyral peaks (blue)."""
+def render_points(vertices, faces, rgb, path, lines, point_sets):
+    """Surface with skeleton lines (optional) and several sets of landmark spheres ``(ids, colour, radius)``."""
     mesh = pv.PolyData(vertices, np.c_[np.full(len(faces), 3), faces].ravel()).compute_normals(cell_normals=False)
     normals = mesh.point_data["Normals"]
     extra = []
-    for ids, colour, r in ((hg, TERRACOTTA, r_hg), (peaks, PEAK_BLUE, r_pk)):
+    for ids, colour, r in point_sets:
         pts = pv.PolyData(mesh.points[ids] + 0.5 * r * normals[ids])
         extra.append((pts.glyph(scale=False, geom=pv.Sphere(radius=r, theta_resolution=24, phi_resolution=24)), colour))
     render(vertices, faces, rgb, path, lines=lines, extra=extra)
 
 
 def overview(out: str) -> None:
-    """Combine the four example figures into one strip of equal height with captions."""
-    names = ["example_native", "example_peaks", "example_map", "example_template", "example_mind"]
-    captions = ["Gyral skeleton and 3HGs", "Gyral peaks", "Individual 3HG map", "HCP-YA template", "Cortical similarity network"]
+    """Combine the example figures into one strip of equal height with captions."""
+    names = ["example_native", "example_peaks", "example_sulcal", "example_map", "example_template", "example_mind"]
+    captions = ["Gyral skeleton and 3HGs", "Gyral peaks", "Sulcal fundi and pits", "Individual 3HG map", "HCP-YA template",
+                "Cortical similarity network"]  # fmt: skip
     images = [plt.imread(os.path.join(out, f"{n}.png")) for n in names]
     widths = [im.shape[1] / im.shape[0] for im in images]
-    fig = plt.figure(figsize=(sum(widths) * 2.2 + 1.2, 2.6), dpi=200)
-    x = 0.01
-    total = sum(widths) * 2.2 + 1.2
+    total = sum(widths) * 2.2 + 0.3 * (len(images) - 1) + 0.1
+    fig = plt.figure(figsize=(total, 2.6), dpi=200)
+    x = 0.05 / total
     for im, w, cap in zip(images, widths, captions):
         ax = fig.add_axes([x, 0.15, w * 2.2 / total, 0.83])
         ax.imshow(im)
@@ -188,7 +221,7 @@ def overview(out: str) -> None:
 
 
 def main() -> None:
-    """Render the four example figures."""
+    """Render the example figures."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--run", required=True)
     ap.add_argument("--mind", required=True)
@@ -205,13 +238,15 @@ def main() -> None:
     skeleton = pv.read(os.path.join(a.run, "lh.skeleton.vtk")).lines.reshape(-1, 3)[:, 1:]
     hg = landmarks.read(os.path.join(a.run, "lh.3hg.tsv")).vertex
     render(taubin(v, f), f, shade_by_sulc(np.asarray(prepared["sulc"])), os.path.join(a.out, "example_native.png"), lines=skeleton, points=hg)
-    peak_file = os.path.join(a.run, "lh.peak.tsv")
-    if os.path.exists(peak_file):  # extracted with --type peak
-        peaks = landmarks.read(peak_file).vertex
-        render(taubin(v, f), f, shade_by_sulc(np.asarray(prepared["sulc"])), os.path.join(a.out, "example_peaks.png"), points=peaks,
-               point_color=PEAK_BLUE, point_r=2.0)  # fmt: skip
-        sulc = np.asarray(prepared["sulc"])
-        pipeline_figure(a.out, a.run, v, f, sulc, skeleton, hg, peaks, infl, infl_faces, infl_sulc)
+    sulc = np.asarray(prepared["sulc"])
+    peaks = landmarks.read(os.path.join(a.run, "lh.peak.tsv")).vertex
+    render(taubin(v, f), f, shade_by_sulc(sulc), os.path.join(a.out, "example_peaks.png"), points=peaks, point_color=PEAK_BLUE, point_r=2.0)
+    pits = landmarks.read(os.path.join(a.run, "lh.pit.tsv")).vertex
+    fu = landmarks.read(os.path.join(a.run, "lh.fundus.tsv"))
+    fundi = fu.vertex[fu.edges]
+    render_points(inflate(v, f), f, shade_by_sulc(sulc), os.path.join(a.out, "example_sulcal.png"), [(fundi, FUNDUS_TEAL, 0.5)],
+                  [(pits, PIT_GOLD, 2.0)])  # fmt: skip
+    pipeline_figure(a.out, a.run, v, f, sulc, skeleton, fundi, hg, peaks, pits, infl, infl_faces, infl_sulc)
 
     # 2. individual 3HG map on fsaverage
     d = nib.load(os.path.join(a.run, "lh.3hg_map.shape.gii")).darrays[0].data.astype(float)
