@@ -33,13 +33,15 @@ method on the HCP 32k_fs_LR mesh. Peaks are detected on the same remeshed surfac
 ## Sulcal pits
 
 Sulcal pits are the deepest points of the sulcal basins ([Im et al., 2010](https://doi.org/10.1093/cercor/bhp127);
-[Auzias et al., 2015](https://doi.org/10.1016/j.neuroimage.2015.02.008)). Depth is measured by the depth potential function
-([Boucher et al., 2009](https://doi.org/10.1016/j.media.2008.09.001)), computed from the mean curvature of the remeshed white surface with
-α = 0.03. The cortex is segmented by a watershed of this depth map, flooded from the deepest vertex. When two basins meet, the shallower
-is merged into the deeper if the ridge between them is less than 1.5 above the shallower pit and the two pits are less than 20 mm apart
-along the surface. Basins smaller than 50 mm² are then merged into the neighbouring basin with which they share the longest border. The
-distance and area thresholds are scaled to the surface area of each hemisphere. Each remaining basin gives one pit. Pits are detected on
-the same remeshed surface as the 3HGs.
+[Auzias et al., 2015](https://doi.org/10.1016/j.neuroimage.2015.02.008)). CLEAT follows the BrainVISA implementation of Auzias et al.
+step by step. Depth is measured by the depth potential function ([Boucher et al., 2009](https://doi.org/10.1016/j.media.2008.09.001)),
+computed with α = 0.03 from the finite-element mean curvature of the remeshed white surface. The cortex is segmented by a watershed of
+this depth map, flooded from the deepest vertex. When two basins meet, the shallower is merged into the deeper if the ridge between them
+is less than 1.5 above the shallower pit and the two pits are less than 20 mm apart along the surface (exact geodesic distance). Basins
+smaller than 50 mm² are then merged into the touching basin with which they share the longest border. The distance threshold is scaled by
+the Fiedler length of each hemisphere and the area threshold by its surface area, relative to the group averages of the BrainVISA
+implementation. Each remaining basin gives one pit. On the same surface, CLEAT and BrainVISA give the same pits. Pits are detected on the
+same remeshed surface as the 3HGs.
 
 ## Landmark maps and density
 

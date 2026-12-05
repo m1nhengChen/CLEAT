@@ -43,7 +43,7 @@ COPY third_party/FreeSurfer/NOTICE /opt/freesurfer/NOTICE
 COPY third_party/workbench/SOURCE.txt /opt/workbench/SOURCE.txt
 COPY third_party/MSM_HOCR /opt/msm/licenses
 COPY cleat /opt/cleat/cleat
-RUN pip3 install --no-cache-dir "numpy>=1.22,<1.25" "scipy>=1.9,<1.11" "nibabel>=4,<5.3" "networkx>=2.8,<3.2" "vtk>=9.2,<9.4" "pyvista>=0.40,<0.44" "potpourri3d>=0.0.8" "pot>=0.9,<0.9.6" \
+RUN pip3 install --no-cache-dir "numpy>=1.22,<1.25" "scipy>=1.9,<1.11" "nibabel>=4,<5.3" "networkx>=2.8,<3.2" "vtk>=9.2,<9.4" "pyvista>=0.40,<0.44" "potpourri3d>=0.0.8" "pygeodesic>=0.1.8,<0.2" "pot>=0.9,<0.9.6" \
  && pip3 install --no-cache-dir "torch==2.4.1" --index-url https://download.pytorch.org/whl/cpu \
  && pip3 install --no-cache-dir --no-deps /opt/cleat
 ENV FREESURFER_HOME=/opt/freesurfer FS_LICENSE=/license.txt \

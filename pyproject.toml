@@ -12,7 +12,7 @@ authors = [
     {name = "Minheng Chen"}, {name = "Tong Chen"}, {name = "Jiale Cheng"}, {name = "Xiuyu Dong"},
     {name = "Tianming Liu"}, {name = "Gang Li"}, {name = "Dajiang Zhu"},
 ]
-dependencies = ["numpy>=1.22,<2.0", "scipy>=1.9", "nibabel>=4", "networkx>=2.8", "vtk>=9.2", "pyvista>=0.40", "potpourri3d>=0.0.8"]
+dependencies = ["numpy>=1.22,<2.0", "scipy>=1.9", "nibabel>=4", "networkx>=2.8", "vtk>=9.2", "pyvista>=0.40", "potpourri3d>=0.0.8", "pygeodesic>=0.1.8"]
 
 [project.optional-dependencies]
 community = ["torch>=1.12", "pot>=0.9"]
