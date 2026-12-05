@@ -1,10 +1,10 @@
-"""Render the example figures of the README from the outputs of one ``cleat run``.
+"""Render the example figures of the README from the outputs of one ``cleat extract --type 3hg peak``.
 
 Usage::
 
     python docs/make_figures.py --run OUT_DIR --mind PREFIX --out docs/assets
 
-``OUT_DIR`` is a ``cleat run`` output directory (left hemisphere), ``PREFIX`` the
+``OUT_DIR`` is a ``cleat extract`` output directory (left hemisphere), ``PREFIX`` the
 ``--out`` prefix of a left-hemisphere ``cleat mind`` run. fsaverage
 is read from ``$FREESURFER_HOME/subjects/fsaverage``. The README figures have a white
 background.
@@ -27,6 +27,7 @@ from scipy.sparse import coo_matrix, diags
 
 from cleat.analysis import maps
 from cleat.analysis import template as templates
+from cleat.io import landmarks
 
 TERRACOTTA = "#C2583D"
 PEAK_BLUE = "#3D5A98"
@@ -123,8 +124,8 @@ def pipeline_figure(out: str, run: str, v, f, sulc, skeleton, hg, peaks, infl, i
         paths.append(os.path.join(out, f"_step{k}.png"))
         draw(paths[-1])
     paths.append(os.path.join(out, "_step4.png"))
-    fs_hg = np.loadtxt(os.path.join(run, "lh.3hg.fsaverage.txt"), dtype=int)
-    fs_pk = np.loadtxt(os.path.join(run, "lh.peak.fsaverage.txt"), dtype=int)
+    fs_hg = landmarks.fsaverage_ids(os.path.join(run, "lh.3hg.tsv"))
+    fs_pk = landmarks.fsaverage_ids(os.path.join(run, "lh.peak.tsv"))
     render_two(infl, infl_faces, shade_by_sulc(infl_sulc), paths[-1], None, fs_hg, fs_pk, r_hg=1.6, r_pk=1.6)
 
     images = [plt.imread(p) for p in paths]
@@ -202,11 +203,11 @@ def main() -> None:
     prepared = pv.read(os.path.join(a.run, "lh.white.prepared.vtk"))
     v, f = np.asarray(prepared.points, float), prepared.faces.reshape(-1, 4)[:, 1:]
     skeleton = pv.read(os.path.join(a.run, "lh.skeleton.vtk")).lines.reshape(-1, 3)[:, 1:]
-    hg = np.loadtxt(os.path.join(a.run, "lh.3hg.native.tsv"), skiprows=1, usecols=0, dtype=int)
+    hg = landmarks.read(os.path.join(a.run, "lh.3hg.tsv")).vertex
     render(taubin(v, f), f, shade_by_sulc(np.asarray(prepared["sulc"])), os.path.join(a.out, "example_native.png"), lines=skeleton, points=hg)
-    peak_file = os.path.join(a.run, "lh.peak.native.tsv")
-    if os.path.exists(peak_file):  # run with --peaks
-        peaks = np.loadtxt(peak_file, skiprows=1, usecols=0, dtype=int)
+    peak_file = os.path.join(a.run, "lh.peak.tsv")
+    if os.path.exists(peak_file):  # extracted with --type peak
+        peaks = landmarks.read(peak_file).vertex
         render(taubin(v, f), f, shade_by_sulc(np.asarray(prepared["sulc"])), os.path.join(a.out, "example_peaks.png"), points=peaks,
                point_color=PEAK_BLUE, point_r=2.0)  # fmt: skip
         sulc = np.asarray(prepared["sulc"])

@@ -23,17 +23,17 @@ docker pull cmh970938523/cleat:1.0.0
 docker run --rm --user $(id -u):$(id -g) \
   -v /path/to/freesurfer/license.txt:/license.txt:ro \
   -v /path/to/subject:/data \
-  cmh970938523/cleat:1.0.0 run --surf /data/surf/lh.white --hemi lh --out /data/cleat
+  cmh970938523/cleat:1.0.0 extract --surf /data/surf/lh.white --hemi lh --out /data/cleat --type 3hg peak
 ```
 
-Registration takes most of the time: one hemisphere needs about 30–60 min on one core. With `--no-register` the run gives native 3HGs
+Registration takes most of the time: one hemisphere needs about 30–60 min on one core. With `--no-register` the run gives native landmarks
 only and takes a few minutes.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `run` | 3HGs of one hemisphere: native and fsaverage 3HGs, gyral skeleton, 3HG map, template zones, QC report. Add `--peaks` for gyral peaks |
+| `extract` | landmarks of one hemisphere (`--type 3hg peak`): native and fsaverage landmarks, gyral skeleton, 3HG map, template zones, QC report |
 | `map` | individual 3HG map on fsaverage (geodesic Gaussian, σ = 2 mm) |
 | `density` | population 3HG density (3HGs per mm² per participant) |
 | `similarity` | spatial similarity (Pearson r) of two 3HG maps |
@@ -60,8 +60,8 @@ You need the **white** (grey/white boundary) surface of one hemisphere, in milli
 
 | File | Content |
 |---|---|
-| `lh.3hg.native.tsv` | 3HGs on the native surface (vertex, x, y, z) |
-| `lh.3hg.fsaverage.txt` | 3HGs as fsaverage (ico7) vertices |
+| `lh.3hg.tsv`, `lh.peak.tsv` | landmarks: vertex, x, y, z on the native surface and fsaverage (ico7) vertex |
+| `lh.3hg.json`, `lh.peak.json` | columns, extraction method and parameters of each landmark file |
 | `lh.skeleton.vtk` | gyral skeleton |
 | `lh.3hg_map.shape.gii` | individual 3HG map on fsaverage |
 | `lh.zones.tsv`, `lh.zone_counts.tsv` | template zone of each 3HG; count per zone |
@@ -94,7 +94,7 @@ If you use CLEAT, please cite Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu 
 * GyralNet: Chen et al., *Medical Image Analysis* 2017, with the improvements of Cao et al., *IEEE ISBI* 2026 (https://doi.org/10.1109/ISBI61048.2026.11515619) and Chen et al., *Imaging Neuroscience* 2026.
 * The 3HG definition: Li et al., *NeuroImage* 2010.
 * MSM: Robinson et al., *NeuroImage* 2014 and 2018.
-* Gyral peaks (when you use `--peaks`): Zhang et al., *Cerebral Cortex* 2023 (https://doi.org/10.1093/cercor/bhac537).
+* Gyral peaks (when you use `--type peak`): Zhang et al., *Cerebral Cortex* 2023 (https://doi.org/10.1093/cercor/bhac537).
 * FreeSurfer: Fischl, *NeuroImage* 2012.
 * The HCP Pipelines: Glasser et al., *NeuroImage* 2013.
 * Geodesic 3HG maps (`cleat map --method geodesic`): Chen et al., *IEEE ISBI* 2026 (https://doi.org/10.1109/ISBI61048.2026.11515351).

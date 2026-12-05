@@ -25,7 +25,9 @@ import numpy as np
 from scipy.sparse import coo_matrix, csr_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
 
-__all__ = ["gyral_peaks", "PEAK_RADIUS"]
+from .base import Extractor, register
+
+__all__ = ["gyral_peaks", "GyralPeaks", "PEAK_RADIUS"]
 
 #: Default neighbourhood radius (mm); about the 4-ring of the HCP 32k_fs_LR mesh.
 PEAK_RADIUS = 8.0
@@ -119,3 +121,27 @@ def _one_per_plateau(graph: csr_matrix, peaks: np.ndarray, height: np.ndarray) -
     _, label = connected_components(adjacency, directed=False)
     _, first = np.unique(label, return_index=True)
     return np.sort(peaks[first])
+
+
+# ----------------------------------------------------------------------------
+# Extractor
+# ----------------------------------------------------------------------------
+
+
+@register
+class GyralPeaks(Extractor):
+    """Gyral peaks, searched on the 0.89 mm remeshed surface of the GyralNet run and mapped to the nearest surface vertex."""
+
+    type = "peak"
+    description = "gyral peaks: convex cortex vertices with the largest gyral height within a geodesic radius"
+    reference = "Zhang S et al. Gyral peaks and patterns in human brains. Cereb Cortex 33:6708-6722 (2023). doi:10.1093/cercor/bhac537"
+    defaults = {"radius": PEAK_RADIUS}
+
+    def extract(self, context, **params):
+        """Gyral peaks on the remeshed surface (same curvature and sulcal depth as the 3HGs), mapped to ``context.vertices``."""
+        from scipy.spatial import cKDTree
+
+        p = self.parameters(**params)
+        r = context.remeshed()
+        peak_r = gyral_peaks(r["vertices"], r["faces"], r["sulc"], r["curv"], r["cortex"], radius=p["radius"])
+        return np.unique(cKDTree(context.vertices).query(r["vertices"][peak_r])[1]), {}

@@ -8,10 +8,10 @@ similarity (MIND) networks.
 
 Subpackages
 -----------
-io        ``surface``: read white surfaces of any format
+io        ``surface``: read white surfaces of any format; ``landmarks``: landmark sets (TSV + JSON)
 core      ``mesh``: prepare a surface for extraction; ``register``: FreeSurfer + MSMSulc registration to fsaverage
-extract   ``gyralnet``: gyral skeleton and 3HGs (GyralNet); ``peaks``: gyral peaks;
-          ``pipeline``: end-to-end processing of one hemisphere (``cleat run``)
+extract   ``base``: extractor interface and registry; ``hinge3``: 3HGs; ``peaks``: gyral peaks;
+          ``gyralnet``: gyral skeleton (GyralNet); ``pipeline``: end-to-end processing of one hemisphere (``cleat extract``)
 analysis  ``maps``: individual maps, population density, map similarity; ``template``: population zone template;
           ``mind``: cortical similarity networks; ``community``: 3HG communities and their correspondence
 cli       command-line interface

@@ -1,6 +1,6 @@
 """Reproduction test: CLEAT gives the fsaverage 3HGs used in the study.
 
-Runs ``cleat run`` on the FreeSurfer, CIVET and BrainSuite reconstructions of
+Runs ``cleat extract`` on the FreeSurfer, CIVET and BrainSuite reconstructions of
 HCP-YA Retest participant 103818 (test acquisition, left hemisphere) and
 compares the fsaverage 3HGs with those of the study.
 
@@ -42,13 +42,19 @@ def expected(pipeline: str) -> np.ndarray:
     return np.unique(np.loadtxt(path, dtype=int))
 
 
+def fsaverage_vertices(path: str) -> np.ndarray:
+    """Distinct fsaverage vertices of a ``<hemi>.<type>.tsv`` landmark file."""
+    header = open(path).readline().rstrip("\n").split("\t")
+    return np.unique(np.loadtxt(path, skiprows=1, usecols=header.index("fsaverage_vertex"), dtype=int, ndmin=1))
+
+
 def run_case(pipeline: str, out: str, docker: str | None) -> str:
-    """Run ``cleat run`` for one case (skipped if its output exists); return the output directory."""
+    """Run ``cleat extract`` for one case (skipped if its output exists); return the output directory."""
     case = CASES[pipeline]
     out_dir = os.path.join(out, pipeline)
-    if os.path.exists(os.path.join(out_dir, "lh.3hg.fsaverage.txt")):
+    if os.path.exists(os.path.join(out_dir, "lh.3hg.tsv")):
         return out_dir
-    args = ["run", "--surf", case["surf"], "--hemi", "lh", "--out", out_dir] + (["--xfm", case["xfm"]] if "xfm" in case else [])
+    args = ["extract", "--surf", case["surf"], "--hemi", "lh", "--out", out_dir] + (["--xfm", case["xfm"]] if "xfm" in case else [])
     if docker:
         mounts = sorted({os.path.dirname(case["surf"]), os.path.dirname(case.get("xfm", case["surf"])), out})
         command = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{os.environ['FS_LICENSE']}:/license.txt:ro"]
@@ -65,7 +71,7 @@ def main(out: str, docker: str | None = None) -> None:
         out_dirs = dict(zip(CASES, pool.map(lambda p: run_case(p, out, docker), CASES)))
     ok = True
     for pipeline, out_dir in out_dirs.items():
-        got = np.unique(np.loadtxt(os.path.join(out_dir, "lh.3hg.fsaverage.txt"), dtype=int))
+        got = fsaverage_vertices(os.path.join(out_dir, "lh.3hg.tsv"))
         ref = expected(pipeline)
         same = np.array_equal(got, ref)
         ok &= same

@@ -4,18 +4,19 @@ Usage
 -----
 ::
 
-    cleat run --surf lh.white --hemi lh --out results/sub-01
-    cleat map --ids lh.3hg.fsaverage.txt --hemi lh --out lh.map.shape.gii
+    cleat extract --surf lh.white --hemi lh --out results/sub-01 --type 3hg peak
+    cleat map --ids lh.3hg.tsv --hemi lh --out lh.map.shape.gii
     cleat density --ids-list subjects_lh.txt --hemi lh --out lh.density.shape.gii
-    cleat similarity --ids a/lh.3hg.fsaverage.txt b/lh.3hg.fsaverage.txt --hemi lh
+    cleat similarity --ids a/lh.3hg.tsv b/lh.3hg.tsv --hemi lh
     cleat template build --ids-list subjects_lh.txt --hemi lh --out my_template_lh.npz
-    cleat template assign --ids lh.3hg.fsaverage.txt --hemi lh --out lh.zones.tsv
-    cleat mind --surf lh.white rh.white --3hg lh.3hg.native.tsv rh.3hg.native.tsv \
+    cleat template assign --ids lh.3hg.tsv --hemi lh --out lh.zones.tsv
+    cleat mind --surf lh.white rh.white --3hg lh.3hg.tsv rh.3hg.tsv \
                --feature curv sulc thickness volume area --out sub-01
     cleat check
 
-An ``--ids-list`` file holds one path per line, each to a participant's
-``<hemi>.3hg.fsaverage.txt`` (one acquisition per participant).
+Landmark files are the ``<hemi>.<type>.tsv`` written by ``cleat extract``; text files of
+fsaverage vertices (one per line) are also accepted. An ``--ids-list`` file holds one such
+path per line, one acquisition per participant.
 """
 
 from __future__ import annotations
@@ -43,11 +44,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    # run: extraction, registration, map and zones of one hemisphere
-    r = sub.add_parser("run", help="extract 3HGs (and gyral peaks with --peaks) from one hemisphere")
+    # extract: landmarks of one hemisphere, registration, 3HG map and zones
+    from .extract import available
+
+    r = sub.add_parser("extract", help="extract landmarks (3HGs, gyral peaks) from one hemisphere")
     r.add_argument("--surf", required=True, help="white (grey/white boundary) surface of one hemisphere, coordinates in mm")
     r.add_argument("--hemi", required=True, choices=HEMIS)
     r.add_argument("--out", required=True, help="output directory")
+    r.add_argument("--type", nargs="+", default=["3hg"], choices=available(), help="landmark types (default: 3hg)")
+    r.add_argument("--param", nargs="+", default=[], metavar="TYPE.NAME=VALUE", help="extractor parameter, e.g. peak.radius=8")
     r.add_argument(
         "--format", default="auto", choices=["auto", "freesurfer", "gifti", "dfs", "mni_obj", "mesh"], help="input format (default: detect)"
     )
@@ -57,16 +62,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="cortex on the input vertices (.label, .annot, or a 0/1 text/.npy mask); default: from fsaverage through the registration",
     )
-    r.add_argument("--no-register", action="store_true", help="skip the fsaverage registration (native 3HGs only)")
+    r.add_argument("--no-register", action="store_true", help="skip the fsaverage registration (native landmarks only)")
     r.add_argument("--keep", action="store_true", help="keep intermediate files")
     r.add_argument("--no-maps", action="store_true", help="do not write the 3HG map and the template zones")
-    r.add_argument("--template", default="hcpya", help="template for zone assignment: hcpya (released) or a template .npz")
-    r.add_argument("--peaks", action="store_true", help="also extract gyral peaks")
-    r.add_argument("--peak-radius", type=float, default=8.0, help="gyral-peak neighbourhood radius in mm (default 8)")
+    r.add_argument("--template", default="hcpya", help="3HG template for zone assignment: hcpya (released) or a template .npz")
 
     # map / density / similarity on fsaverage
     m = sub.add_parser("map", help="individual landmark map on fsaverage")
-    m.add_argument("--ids", required=True, help="<hemi>.3hg.fsaverage.txt or <hemi>.peak.fsaverage.txt")
+    m.add_argument("--ids", required=True, help="landmark file, e.g. <hemi>.3hg.tsv or <hemi>.peak.tsv")
     m.add_argument("--hemi", required=True, choices=HEMIS)
     m.add_argument("--out", required=True, help=".shape.gii, .func.gii, .mgh/.mgz, .npy or FreeSurfer curv")
     m.add_argument("--sigma", type=float, default=2.0, help="gaussian method: kernel width (mm; default 2)")
@@ -78,7 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     m.add_argument("--surf", default=None,
                    help="geodesic method only: compute on this surface instead of fsaverage; --ids are then vertex indices of it or a "
-                   "<hemi>.<landmark>.native.tsv")  # fmt: skip
+                   "<hemi>.<type>.tsv (matched by coordinates)")  # fmt: skip
 
     d = sub.add_parser("density", help="population landmark density (landmarks per mm2 per participant)")
     d.add_argument("--ids-list", required=True)
@@ -114,14 +117,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--surf",
         nargs="+",
         required=True,
-        help="surface of each hemisphere (any format read by cleat run, or the <hemi>.white.prepared.vtk of cleat run)",
+        help="surface of each hemisphere (any format read by cleat extract, or the <hemi>.white.prepared.vtk of cleat extract)",
     )
     n.add_argument(
         "--3hg",
         dest="hg",
         nargs="+",
         required=True,
-        help="3HGs of each hemisphere: <hemi>.3hg.native.tsv of cleat run, or a text list of vertex indices of --surf",
+        help="3HGs of each hemisphere: <hemi>.3hg.tsv of cleat extract (matched by coordinates), or a text list of vertex indices of --surf",
     )
     n.add_argument(
         "--feature",
@@ -145,7 +148,7 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("community", help="3HG communities (partition) and their correspondence across participants (match)")
     csub = c.add_subparsers(dest="ccmd", required=True)
     cp = csub.add_parser("partition", help="partition one hemisphere's 3HGs into communities")
-    cp.add_argument("--run", required=True, help="output directory of cleat run (with registration)")
+    cp.add_argument("--run", required=True, help="output directory of cleat extract (with registration)")
     cp.add_argument("--hemi", required=True, choices=HEMIS)
     cp.add_argument("--k", type=int, default=48, help="number of communities (default 48)")
     cp.add_argument("--atlas", default="a2009s", choices=["a2009s", "DK", "DKT"], help="atlas of the node features (default a2009s, Destrieux)")
@@ -169,8 +172,26 @@ def build_parser() -> argparse.ArgumentParser:
 # ----------------------------------------------------------------------------
 # Commands
 # ----------------------------------------------------------------------------
+def _parse_params(items: list) -> dict:
+    """``TYPE.NAME=VALUE`` items as ``{type: {name: value}}`` (numbers converted)."""
+    params = {}
+    for item in items:
+        key, sep, value = item.partition("=")
+        t, dot, name = key.partition(".")
+        if not (sep and dot and t and name):
+            raise ValueError(f"--param {item!r}: expected TYPE.NAME=VALUE")
+        for convert in (int, float):
+            try:
+                value = convert(value)
+                break
+            except ValueError:
+                pass
+        params.setdefault(t, {})[name] = value
+    return params
+
+
 def _read_id_list(path: str) -> list:
-    """Read an ``--ids-list`` file (one 3HG file per line)."""
+    """Read an ``--ids-list`` file (one landmark file per line)."""
     from .analysis.maps import read_ids
 
     return [read_ids(line.strip()) for line in open(path) if line.strip()]
@@ -329,10 +350,19 @@ def main(argv: list | None = None) -> None:
     elif a.cmd == "check":
         _cmd_check()
     else:
+        from .extract import get
         from .extract.pipeline import run
 
-        run(a.surf, a.hemi, a.out, fmt=a.format, xfm=a.xfm, cortex=a.cortex, register=not a.no_register, keep=a.keep,
-            maps_and_zones=not a.no_maps, template=a.template, peaks=a.peaks, peak_radius=a.peak_radius)  # fmt: skip
+        try:
+            params = _parse_params(a.param)
+            for t, p in params.items():
+                if t not in a.type:
+                    raise ValueError(f"--param for {t!r}, which is not in --type")
+                get(t).parameters(**p)
+        except ValueError as error:
+            sys.exit(f"cleat extract: {error}")
+        run(a.surf, a.hemi, a.out, types=a.type, params=params, fmt=a.format, xfm=a.xfm, cortex=a.cortex, register=not a.no_register,
+            keep=a.keep, maps_and_zones=not a.no_maps, template=a.template)  # fmt: skip
 
 
 if __name__ == "__main__":

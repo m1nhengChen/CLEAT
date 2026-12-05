@@ -1,7 +1,7 @@
 # CLEAT (Cortical Landmark Extraction and Analysis Toolbox): 3HG extraction from white surfaces of any reconstruction package.
 # Build (from the repository root):   docker build -f docker/Dockerfile -t cleat:1.0.0 .
 # Run:  docker run --rm -v /path/to/freesurfer/license.txt:/license.txt:ro -v $PWD:/data cleat:1.0.0 \
-#           run --surf /data/lh.white --hemi lh --out /data/cleat_out
+#           extract --surf /data/lh.white --hemi lh --out /data/cleat_out
 # Only the six FreeSurfer programs used by the pipeline (and the fsaverage atlas files they need) are taken from the official FreeSurfer
 # 7.4.1 release (Ubuntu 20.04 build, the one used for the published results); FreeSurfer requires a license (free, https://surfer.nmr.mgh.harvard.edu/registration.html), mounted at run time.
 # Third-party licences: THIRD_PARTY_NOTICES.md. MSM is licensed for non-commercial research use only, so this image is too.

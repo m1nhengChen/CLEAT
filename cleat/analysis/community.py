@@ -13,7 +13,7 @@ profile) supplied by the user.
 
 Typical use
 -----------
->>> result = partition_run("sub-01/cleat", "lh")          # after ``cleat run``
+>>> result = partition_run("sub-01/cleat", "lh")          # after ``cleat extract``
 >>> write_partition("sub-01/cleat/lh.community.tsv", result)
 >>> mappings = match_group(entries, template="sub-01", hemi="lh")
 
@@ -552,7 +552,7 @@ def refine_assignment(assignment: np.ndarray, adjacency: sp.spmatrix, features: 
 
 
 # ----------------------------------------------------------------------------
-# Partition of a cleat run
+# Partition of a cleat extract output
 # ----------------------------------------------------------------------------
 def skeleton_edges(path: str) -> np.ndarray:
     """Vertex pairs joined along the polylines of a skeleton VTK file (``<hemi>.skeleton.vtk``)."""
@@ -576,12 +576,12 @@ def partition_run(
     seed: int = 42,
     device: str = "cpu",
 ) -> dict:
-    """Partition the 3HGs of a ``cleat run`` output into communities.
+    """Partition the 3HGs of a ``cleat extract`` output into communities.
 
     Parameters
     ----------
     run : str
-        Output directory of ``cleat run`` (made with registration).
+        Output directory of ``cleat extract`` (made with registration).
     hemi : {"lh", "rh"}
         Hemisphere.
     k : int, default 48
@@ -592,7 +592,7 @@ def partition_run(
         Annotation on the fsaverage mesh; default: the fsaverage atlas.
     tracemap : ndarray of shape (n_3hg, 144), optional
         Fibre trace-map descriptor of each 3HG, in the order of
-        ``<hemi>.3hg.native.tsv``; prepended to the atlas features.
+        ``<hemi>.3hg.tsv``; prepended to the atlas features.
     seed : int, default 42
         Random seed.
     device : str, default "cpu"
@@ -609,9 +609,13 @@ def partition_run(
     import pyvista as pv
     from nibabel.freesurfer import read_geometry
 
+    from ..io.landmarks import read
     from .maps import fsaverage_dir
 
-    hg = np.unique(np.loadtxt(os.path.join(run, f"{hemi}.3hg.native.tsv"), skiprows=1, usecols=0, dtype=int, ndmin=1))
+    hg_file = os.path.join(run, f"{hemi}.3hg.tsv")
+    if not os.path.exists(hg_file):
+        hg_file = os.path.join(run, f"{hemi}.3hg.native.tsv")  # output of an older version
+    hg = np.unique(read(hg_file).vertex)
     prepared = pv.read(os.path.join(run, f"{hemi}.white.prepared.vtk"))
     if "fsaverage_vertex" not in prepared.point_data:
         raise ValueError(f"{run}: no fsaverage registration (the run was made with --no-register)")

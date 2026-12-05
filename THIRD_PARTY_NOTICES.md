@@ -31,7 +31,7 @@ Copyright 2016 Emma C Robinson. *"This software may only be used or distributed 
 FastPD (research and non-commercial use only) and on the ELC/HOCR library (redistributed in binary form for non-commercial use as part of
 MSM, with the author's permission). The binary is built from FSL 6 (FSL licence: https://fsl.fmrib.ox.ac.uk/fsl/docs/license.html).
 Source: https://github.com/ecr05/MSM_HOCR (release `v3.0FSL`). **The Docker image is therefore for non-commercial research use only.**
-`cleat run --no-register` does not call MSM (or the registration programs) and gives native 3HGs only.
+`cleat extract --no-register` does not call MSM (or the registration programs) and gives native landmarks only.
 
 ## HCP Pipelines
 

@@ -1,31 +1,29 @@
-"""End-to-end processing of one hemisphere (``cleat run``).
+"""End-to-end processing of one hemisphere (``cleat extract``).
 
-Read -> prepare -> register to fsaverage (optional) -> GyralNet -> outputs.
+Read -> prepare -> register to fsaverage (optional) -> one extractor per landmark type -> outputs.
 
 Outputs
 -------
-Written to ``<out>/`` with ``<hemi>`` = ``lh`` or ``rh``:
+Written to ``<out>/`` with ``<hemi>`` = ``lh`` or ``rh`` and ``<type>`` a landmark type
+(``3hg``, ``peak``):
 
 ============================  ==================================================================
-``<hemi>.3hg.native.tsv``     3HGs on the prepared native mesh: vertex, x, y, z (input mm)
-``<hemi>.3hg.fsaverage.txt``  3HGs as unique fsaverage (ico7) vertices (with registration)
+``<hemi>.<type>.tsv``         landmarks: vertex on the prepared mesh, x, y, z (input mm) and,
+                              with registration, fsaverage (ico7) vertex (see :mod:`cleat.io.landmarks`)
+``<hemi>.<type>.json``        sidecar: type, counts, columns, extractor, parameters, provenance
 ``<hemi>.white.prepared.vtk`` mesh used for extraction with point data ``cortex``, ``sulc``,
                               ``curv`` and, with registration, ``fsaverage_vertex``
 ``<hemi>.skeleton.vtk``       gyral skeleton (lines) on the prepared mesh
-``<hemi>.3hg_map.shape.gii``  individual 3HG map on fsaverage (with registration)
-``<hemi>.zones.tsv``          zone of each fsaverage 3HG in the template (with registration)
+``<hemi>.3hg_map.shape.gii``  individual 3HG map on fsaverage (3HGs, with registration)
+``<hemi>.zones.tsv``          zone of each fsaverage 3HG in the template (3HGs, with registration)
 ``<hemi>.zone_counts.tsv``    3HGs per template zone, with seed and population presence
-``<hemi>.peak.native.tsv``    gyral peaks on the prepared native mesh (with ``peaks=True``)
-``<hemi>.peak.fsaverage.txt`` gyral peaks as unique fsaverage vertices (``peaks=True``, registration)
 ``<hemi>.report.json``        preparation, registration QC, counts, parameters, version
 ============================  ==================================================================
 """
 
 from __future__ import annotations
 
-import contextlib
 import importlib.util
-import io
 import json
 import os
 import shutil
@@ -36,7 +34,9 @@ import numpy as np
 
 from .. import __version__
 from ..core.mesh import prepare
+from ..io import landmarks as L
 from ..io.surface import read_surface
+from .base import SurfaceContext, get
 
 __all__ = ["run", "gyralnet_module", "gyralnet_defaults"]
 
@@ -123,6 +123,8 @@ def run(
     surf: str,
     hemi: str,
     out: str,
+    types: tuple = ("3hg",),
+    params: dict | None = None,
     fmt: str = "auto",
     xfm: str | None = None,
     cortex: str | None = None,
@@ -131,10 +133,8 @@ def run(
     verbose: bool = True,
     maps_and_zones: bool = True,
     template: str = "hcpya",
-    peaks: bool = False,
-    peak_radius: float = 8.0,
 ) -> dict:
-    """Extract the 3HGs of one hemisphere.
+    """Extract the landmarks of one hemisphere.
 
     Parameters
     ----------
@@ -144,6 +144,10 @@ def run(
         Hemisphere.
     out : str
         Output directory.
+    types : sequence of str, default ("3hg",)
+        Landmark types (see :func:`cleat.extract.available`).
+    params : dict, optional
+        Parameters per type, e.g. ``{"peak": {"radius": 8.0}}``.
     fmt : str, default "auto"
         Surface format (see :func:`cleat.io.surface.read_surface`).
     xfm : str, optional
@@ -152,21 +156,15 @@ def run(
         Cortex definition on the input vertices (see :func:`read_cortex`);
         default: fsaverage Destrieux cortex carried through the registration.
     register : bool, default True
-        Register to fsaverage (needed for fsaverage 3HGs, maps and zones).
+        Register to fsaverage (needed for fsaverage landmarks, maps and zones).
     keep : bool, default False
         Keep the working directory ``<out>/<hemi>.work``.
     verbose : bool, default True
         Print progress.
     maps_and_zones : bool, default True
-        Write the individual 3HG map and the template zones.
+        Write the individual 3HG map and the template zones (when 3HGs are extracted).
     template : str, default "hcpya"
-        Template for the zone assignment (released name or ``.npz`` path).
-    peaks : bool, default False
-        Also extract gyral peaks (see :mod:`cleat.extract.peaks`). They are found on the
-        same 0.89 mm remeshed surface and with the same curvature and sulcal
-        depth as the 3HGs, then mapped to the nearest input vertex.
-    peak_radius : float, default 8.0
-        Geodesic neighbourhood radius of the gyral-peak search (mm).
+        3HG template for the zone assignment (released name or ``.npz`` path).
 
     Returns
     -------
@@ -174,6 +172,13 @@ def run(
         The run report (also written to ``<hemi>.report.json``).
     """
     import pyvista as pv
+
+    params = params or {}
+    extractors = {t: get(t) for t in dict.fromkeys(types)}
+    settings = {t: e.parameters(**params.get(t, {})) for t, e in extractors.items()}
+    unused = set(params) - set(extractors)
+    if unused:
+        raise ValueError(f"parameters given for landmark types that are not extracted: {sorted(unused)}")
 
     t0 = time.time()
     os.makedirs(out, exist_ok=True)
@@ -220,13 +225,13 @@ def run(
     label = os.path.join(work, f"{hemi}.cortex.label")
     write_label(label, ctx, V)
 
-    # 3. GyralNet: remeshed to 0.89 mm, curvature and sulcal depth recomputed, published default parameters
-    log("extracting the gyral skeleton and 3HGs (GyralNet) ...")
-    gyralnet, args = gyralnet_module(), gyralnet_defaults()
-    gdir = os.path.join(work, "gyralnet")
-    with contextlib.redirect_stdout(io.StringIO()):
-        gyralnet.run_surface(mesh_path, gdir, args, hemi, label_file=label)
-    hg = np.unique(np.loadtxt(os.path.join(gdir, f"{hemi}_3hinge_ids.txt"), dtype=int, ndmin=1))
+    # 3. landmarks: one extractor per type, all on the same prepared surface; GyralNet (remeshed to 0.89 mm,
+    #    curvature and sulcal depth recomputed, published default parameters) runs once and is shared
+    context = SurfaceContext(V, F, ctx, hemi, work, mesh_path, label, log)
+    found = {}
+    for t, extractor in extractors.items():
+        found[t] = extractor.extract(context, **settings[t])
+    gdir = context.gyralnet()["dir"]
 
     # 4. native outputs
     features = pv.read(os.path.join(gdir, f"{hemi}_surf_features.vtk"))
@@ -238,48 +243,43 @@ def run(
         mesh.point_data["fsaverage_vertex"] = to_fsaverage
     mesh.save(os.path.join(out, f"{hemi}.white.prepared.vtk"))
     shutil.copy(os.path.join(gdir, f"{hemi}_surf_skelenton_allpoints_final_refine.vtk"), os.path.join(out, f"{hemi}.skeleton.vtk"))
-    with open(os.path.join(out, f"{hemi}.3hg.native.tsv"), "w") as fh:
-        fh.write("vertex\tx\ty\tz\n" + "".join(f"{v}\t{V[v, 0]:.3f}\t{V[v, 1]:.3f}\t{V[v, 2]:.3f}\n" for v in hg))
-    report["n_3hg_native"] = int(len(hg))
-    if peaks:
-        from scipy.spatial import cKDTree
 
-        from .peaks import gyral_peaks
+    # 5. landmark sets (native and fsaverage vertices)
+    report["landmarks"] = {}
+    for t, (vertices, attributes) in found.items():
+        extractor = extractors[t]
+        provenance = {
+            "input": os.path.abspath(surf),
+            "extractor": {"type": t, "description": extractor.description, "reference": extractor.reference, "parameters": settings[t]},
+            "registration": "FreeSurfer spherical initialisation + MSMSulc to fsaverage" if to_fsaverage is not None else None,
+            "cleat_version": __version__,
+        }
+        fsavg = to_fsaverage[vertices] if to_fsaverage is not None else None
+        L.write(L.LandmarkSet(t, hemi, vertices, V[vertices], fsavg, attributes, provenance, extractor.geometry), out)
+        report["landmarks"][t] = {
+            "n_native": int(len(vertices)),
+            "n_fsaverage": int(len(np.unique(fsavg))) if fsavg is not None else None,
+            "parameters": settings[t],
+        }
 
-        remeshed = pv.read(os.path.join(gdir, "remesh", f"{hemi}_surf_features.vtk"))
-        v_r, f_r = np.asarray(remeshed.points, float), remeshed.faces.reshape(-1, 4)[:, 1:]
-        cortex_r = np.asarray(remeshed["thickness"]) > 0  # GyralNet stores the cortex mask as "thickness"
-        peak_r = gyral_peaks(v_r, f_r, np.asarray(remeshed["sulc"]), np.asarray(remeshed["curv"]), cortex_r, radius=peak_radius)
-        peak = np.unique(cKDTree(V).query(v_r[peak_r])[1])
-        with open(os.path.join(out, f"{hemi}.peak.native.tsv"), "w") as fh:
-            fh.write("vertex\tx\ty\tz\n" + "".join(f"{v}\t{V[v, 0]:.3f}\t{V[v, 1]:.3f}\t{V[v, 2]:.3f}\n" for v in peak))
-        report["n_peak_native"] = int(len(peak))
-        report["peak_radius_mm"] = peak_radius
+    # 6. 3HG map and template zones on fsaverage
+    if to_fsaverage is not None and maps_and_zones and "3hg" in found:
+        from ..analysis import maps
+        from ..analysis import template as templates
 
-    # 5. fsaverage outputs: 3HG list, individual map, template zones
-    if to_fsaverage is not None:
-        hg_fsaverage = np.unique(to_fsaverage[hg])
-        np.savetxt(os.path.join(out, f"{hemi}.3hg.fsaverage.txt"), hg_fsaverage, fmt="%d")
-        report["n_3hg_fsaverage"] = int(len(hg_fsaverage))
-        if peaks:
-            peak_fsaverage = np.unique(to_fsaverage[peak])
-            np.savetxt(os.path.join(out, f"{hemi}.peak.fsaverage.txt"), peak_fsaverage, fmt="%d")
-            report["n_peak_fsaverage"] = int(len(peak_fsaverage))
-        if maps_and_zones:
-            from ..analysis import maps
-            from ..analysis import template as templates
+        hg_fsaverage = np.unique(to_fsaverage[found["3hg"][0]])
+        maps.save_map(os.path.join(out, f"{hemi}.3hg_map.shape.gii"), maps.individual_map(hg_fsaverage, hemi))
+        T = templates.load(template, hemi)
+        ids, zones, counts = templates.assign(T, hg_fsaverage)
+        with open(os.path.join(out, f"{hemi}.zones.tsv"), "w") as fh:
+            fh.write("fsaverage_vertex\tzone\n" + "".join(f"{v}\t{z}\n" for v, z in zip(ids, zones)))
+        with open(os.path.join(out, f"{hemi}.zone_counts.tsv"), "w") as fh:
+            fh.write("zone\tseed_vertex\tcount\tpopulation_presence\n")
+            fh.write("".join(f"{k}\t{T['seeds'][k]}\t{c}\t{T['presence'][k]:.3f}\n" for k, c in enumerate(counts)))
+        report["template"] = dict(name=template, zones=int(len(counts)), assigned=int((zones >= 0).sum()), unassigned=int((zones < 0).sum()))
 
-            maps.save_map(os.path.join(out, f"{hemi}.3hg_map.shape.gii"), maps.individual_map(hg_fsaverage, hemi))
-            T = templates.load(template, hemi)
-            ids, zones, counts = templates.assign(T, hg_fsaverage)
-            with open(os.path.join(out, f"{hemi}.zones.tsv"), "w") as fh:
-                fh.write("fsaverage_vertex\tzone\n" + "".join(f"{v}\t{z}\n" for v, z in zip(ids, zones)))
-            with open(os.path.join(out, f"{hemi}.zone_counts.tsv"), "w") as fh:
-                fh.write("zone\tseed_vertex\tcount\tpopulation_presence\n")
-                fh.write("".join(f"{k}\t{T['seeds'][k]}\t{c}\t{T['presence'][k]:.3f}\n" for k, c in enumerate(counts)))
-            report["template"] = dict(name=template, zones=int(len(counts)), assigned=int((zones >= 0).sum()), unassigned=int((zones < 0).sum()))
-
-    # 6. report
+    # 7. report
+    args = context.gyralnet()["args"]
     report["gyralnet_parameters"] = {
         k: v for k, v in vars(args).items() if not k.endswith(("_dir", "_file", "_list", "_id")) and k not in ("surf", "out", "hemi", "force")
     }
@@ -287,5 +287,5 @@ def run(
     json.dump(report, open(os.path.join(out, f"{hemi}.report.json"), "w"), indent=1)
     if not keep:
         shutil.rmtree(work, ignore_errors=True)
-    log(f"{len(hg)} 3HGs" + (f", {len(peak)} gyral peaks" if peaks else "") + f"; done in {report['runtime_s']:.0f} s")
+    log(", ".join(f"{len(v)} {t}" for t, (v, _) in found.items()) + f"; done in {report['runtime_s']:.0f} s")
     return report

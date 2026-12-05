@@ -292,5 +292,11 @@ def save_map(path: str, values: np.ndarray) -> None:
 
 
 def read_ids(path: str) -> np.ndarray:
-    """Read a text file of fsaverage vertex indices (one per line), unique and sorted."""
-    return np.unique(np.loadtxt(path, dtype=int, ndmin=1))
+    """Distinct fsaverage vertices of a landmark file, sorted.
+
+    ``path`` is a ``<hemi>.<type>.tsv`` of ``cleat extract`` or a text file of fsaverage
+    vertex indices (one per line); see :func:`cleat.io.landmarks.read`.
+    """
+    from ..io.landmarks import fsaverage_ids
+
+    return fsaverage_ids(path)

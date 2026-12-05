@@ -54,16 +54,16 @@ cleat check
 
 ## Usage
 
-The landmarks of a hemisphere are extracted with `cleat run`, here for a FreeSurfer subject:
+The landmarks of a hemisphere are extracted with `cleat extract`, here 3HGs and gyral peaks for a FreeSurfer subject:
 
 ```bash
 docker run --rm --user $(id -u):$(id -g) \
   -v /path/to/license.txt:/license.txt:ro \
   -v /path/to/sub-01:/data \
-  cmh970938523/cleat:1.0.0 run --surf /data/surf/lh.white --hemi lh --out /data/cleat --peaks
+  cmh970938523/cleat:1.0.0 extract --surf /data/surf/lh.white --hemi lh --out /data/cleat --type 3hg peak
 ```
 
-With a local installation the command starts with `cleat run`. Most of the run time, 30 to 60 minutes per hemisphere, is spent on the
+With a local installation the command starts with `cleat extract`. Most of the run time, 30 to 60 minutes per hemisphere, is spent on the
 registration to fsaverage.
 
 The outputs of several participants are then analysed with the other commands:
@@ -71,11 +71,11 @@ The outputs of several participants are then analysed with the other commands:
 ```bash
 # population density and template zones
 cleat density --ids-list lh_files.txt --hemi lh --out lh_density.shape.gii
-cleat template assign --ids sub-01/cleat/lh.3hg.fsaverage.txt --hemi lh --template hcpya --out sub-01_lh_zones.tsv
+cleat template assign --ids sub-01/cleat/lh.3hg.tsv --hemi lh --template hcpya --out sub-01_lh_zones.tsv
 
 # individual maps and their similarity
-cleat map --ids sub-01/cleat/lh.3hg.fsaverage.txt --hemi lh --method geodesic --out sub-01_lh_map.shape.gii
-cleat similarity --ids sub-01/cleat/lh.3hg.fsaverage.txt sub-02/cleat/lh.3hg.fsaverage.txt --hemi lh
+cleat map --ids sub-01/cleat/lh.3hg.tsv --hemi lh --method geodesic --out sub-01_lh_map.shape.gii
+cleat similarity --ids sub-01/cleat/lh.3hg.tsv sub-02/cleat/lh.3hg.tsv --hemi lh
 
 # 3HG communities, matched across participants
 cleat community partition --run sub-01/cleat --hemi lh
@@ -83,11 +83,11 @@ cleat community match --hemi lh --list subjects_lh.tsv --template sub-01 --out c
 
 # cortical similarity network
 cleat mind --surf sub-01/surf/lh.white sub-01/surf/rh.white \
-           --3hg sub-01/cleat/lh.3hg.native.tsv sub-01/cleat/rh.3hg.native.tsv \
+           --3hg sub-01/cleat/lh.3hg.tsv sub-01/cleat/rh.3hg.tsv \
            --feature curv sulc thickness volume area --out sub-01/cleat/sub-01
 ```
 
-Maps, densities and templates can be computed from gyral peaks (`lh.peak.fsaverage.txt`) in the same way as from 3HGs. For community
+Maps, densities and templates can be computed from gyral peaks (`lh.peak.tsv`) in the same way as from 3HGs. For community
 matching, `subjects_lh.tsv` lists each participant's community file together with its curvature, sulcal depth, surface area and
 thickness on fsaverage, such as the files written by `recon-all -qcache`.
 
@@ -95,7 +95,7 @@ thickness on fsaverage, such as the files written by `recon-all -qcache`.
 
 | Command | Description |
 |---|---|
-| `cleat run` | Extract the 3HGs, and optionally the gyral peaks, of one hemisphere |
+| `cleat extract` | Extract the landmarks of one hemisphere: 3HGs (`--type 3hg`, default) and gyral peaks (`--type peak`) |
 | `cleat map` | Individual landmark map, Gaussian or geodesic |
 | `cleat density` | Population landmark density |
 | `cleat similarity` | Spatial correlation between two landmark maps |
@@ -121,12 +121,12 @@ CLEAT takes the white surface of one hemisphere.
 
 ### Outputs
 
-For each hemisphere, `cleat run` writes:
+For each hemisphere, `cleat extract` writes:
 
 | File | Content |
 |---|---|
-| `lh.3hg.native.tsv`, `lh.3hg.fsaverage.txt` | 3HGs on the individual surface and on fsaverage |
-| `lh.peak.native.tsv`, `lh.peak.fsaverage.txt` | Gyral peaks, with `--peaks` |
+| `lh.3hg.tsv`, `lh.peak.tsv` | Landmarks of each type: vertex and coordinates on the individual surface, and fsaverage vertex |
+| `lh.3hg.json`, `lh.peak.json` | Description of each landmark file: columns, extraction method and parameters |
 | `lh.skeleton.vtk` | Gyral skeleton |
 | `lh.white.prepared.vtk` | Processed surface with curvature, sulcal depth and fsaverage correspondence |
 | `lh.3hg_map.shape.gii` | Individual 3HG map on fsaverage |
