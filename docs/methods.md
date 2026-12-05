@@ -43,6 +43,15 @@ the Fiedler length of each hemisphere and the area threshold by its surface area
 implementation. Each remaining basin gives one pit. On the same surface, CLEAT and BrainVISA give the same pits. Pits are detected on the
 same remeshed surface as the 3HGs.
 
+## Sulcal fundi
+
+Sulcal fundi are extracted with Sulcal Net, the sulcal part of Gyral-Sulcal-Net
+([Cao et al., 2026](https://doi.org/10.1109/ISBI61048.2026.11515619)): GyralNet applied to the curvature and sulcal depth with their
+signs reversed, so that the sulcal regions are thinned, guided by curvature, into a skeleton one vertex wide that runs along the fundi.
+Junctions of the skeleton closer than three edges are resolved as in GyralNet. CLEAT runs the published code with its default parameters
+on the same remeshed surface, curvature, sulcal depth and cortex mask as the 3HGs. The output is the set of skeleton vertices, with the
+number of skeleton edges at each (three or more at sulcal junctions), and the edges between them.
+
 ## Landmark maps and density
 
 An individual landmark map can be computed in two ways. The Gaussian map sums a geodesic Gaussian kernel (σ = 2 mm) centred on each

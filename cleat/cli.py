@@ -4,7 +4,7 @@ Usage
 -----
 ::
 
-    cleat extract --surf lh.white --hemi lh --out results/sub-01 --type 3hg peak pit
+    cleat extract --surf lh.white --hemi lh --out results/sub-01 --type 3hg peak pit fundus
     cleat map --ids lh.3hg.tsv --hemi lh --out lh.map.shape.gii
     cleat density --ids-list subjects_lh.txt --hemi lh --out lh.density.shape.gii
     cleat similarity --ids a/lh.3hg.tsv b/lh.3hg.tsv --hemi lh
@@ -39,15 +39,15 @@ def build_parser() -> argparse.ArgumentParser:
     """Build the ``cleat`` argument parser."""
     ap = argparse.ArgumentParser(
         prog="cleat",
-        description="CLEAT - Cortical Landmark Extraction and Analysis Toolbox: cortical landmarks (three-hinge gyri, gyral peaks, sulcal pits) "
-        "from the white surface of any reconstruction package.",
+        description="CLEAT - Cortical Landmark Extraction and Analysis Toolbox: cortical landmarks (three-hinge gyri, gyral peaks, "
+        "sulcal pits, sulcal fundi) from the white surface of any reconstruction package.",
     )
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     # extract: landmarks of one hemisphere, registration, 3HG map and zones
     from .extract import available
 
-    r = sub.add_parser("extract", help="extract landmarks (3HGs, gyral peaks, sulcal pits) from one hemisphere")
+    r = sub.add_parser("extract", help="extract landmarks (3HGs, gyral peaks, sulcal pits, sulcal fundi) from one hemisphere")
     r.add_argument("--surf", required=True, help="white (grey/white boundary) surface of one hemisphere, coordinates in mm")
     r.add_argument("--hemi", required=True, choices=HEMIS)
     r.add_argument("--out", required=True, help="output directory")

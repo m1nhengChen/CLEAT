@@ -122,6 +122,8 @@ class Extractor:
             Landmark vertices on ``context.vertices``, distinct and sorted.
         attributes : dict of str to ndarray
             Per-landmark values (may be empty).
+        edges : ndarray of int, shape (m, 2), optional
+            Line landmarks only (third element): pairs of indices into ``vertices``.
         """
         raise NotImplementedError
 

@@ -33,7 +33,7 @@ cleat = ["resources/*"]
 [tool.ruff]
 line-length = 150
 target-version = "py38"
-extend-exclude = ["cleat/extract/gyralnet.py"]   # GyralNet, kept as published (algorithm unchanged)
+extend-exclude = ["cleat/extract/gyralnet.py", "cleat/extract/sulcalnet.py"]   # GyralNet, kept as published (algorithm unchanged)
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "D", "B", "UP"]

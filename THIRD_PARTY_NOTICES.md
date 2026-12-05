@@ -11,6 +11,7 @@ which keep their own licences. CLEAT calls the third-party programs as separate 
 | HCP Pipelines resources: fs_LR 164k spheres, fsaverage–fs_LR standard-mesh spheres, `?.refsulc.164k_fs_LR.shape.gii`, `MSMSulcStrainFinalconf` | HCPpipelines `global/templates/standard_mesh_atlases`, `MSMConfig` | BSD-3-Clause-style HCP Pipelines licence; the fsaverage spheres originate from FreeSurfer | `cleat/resources/` | `cleat/resources/LICENSE.HCPpipelines.md` |
 | Released template `hcpya` (`template_hcpya_*`) | derived from HCP Young Adult data | WU-Minn HCP Open Access Data Use Terms | `cleat/resources/` | https://www.humanconnectome.org/study/hcp-young-adult/document/wu-minn-hcp-consortium-open-access-data-use-terms |
 | GyralNet (`cleat/extract/gyralnet.py`) | adapted, with later improvements | credited to its authors (Chen et al., 2017; Cao et al., 2026; Chen et al., 2026) | `cleat/extract/` | — |
+| Sulcal Net (`cleat/extract/sulcalnet.py`) | unchanged | credited to its authors (Cao et al., 2026) | `cleat/extract/` | — |
 
 ## FreeSurfer
 

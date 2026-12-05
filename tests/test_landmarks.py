@@ -78,6 +78,22 @@ def test_set_without_registration_or_landmarks():
         assert len(L.read(tsv)) == 0
 
 
+def test_line_landmarks_keep_their_edges():
+    """A line landmark set is written with its edges and reads back with the same edges; edges outside the set are an error."""
+    lm = L.LandmarkSet("fundus", "rh", np.array([4, 8, 15, 16]), np.zeros((4, 3)), np.array([1, 2, 3, 4]),
+                       {"degree": np.array([1, 3, 1, 1])}, geometry="line", edges=np.array([[0, 1], [1, 2], [1, 3]]))  # fmt: skip
+    with tempfile.TemporaryDirectory() as d:
+        tsv, sidecar = L.write(lm, d)
+        assert os.path.exists(os.path.join(d, "rh.fundus.edges.tsv"))
+        back = L.read(tsv)
+    assert back.geometry == "line" and np.array_equal(back.edges, lm.edges)
+    try:
+        L.LandmarkSet("fundus", "rh", np.arange(2), np.zeros((2, 3)), edges=np.array([[0, 2]]))
+        raise AssertionError("expected ValueError")
+    except ValueError:
+        pass
+
+
 def test_inconsistent_lengths_are_rejected():
     """Arrays of different lengths, or a reserved attribute name, are an error."""
     for kwargs in ({"fsaverage_vertex": np.array([1, 2])}, {"attributes": {"x": np.zeros(4)}}, {"attributes": {"a": np.zeros(3)}}):
@@ -92,7 +108,7 @@ def test_inconsistent_lengths_are_rejected():
 
 def test_registry_lists_the_extractors():
     """3HGs and gyral peaks are registered; parameters are checked against the defaults."""
-    assert {"3hg", "peak"} <= set(available())
+    assert {"3hg", "peak", "pit", "fundus"} <= set(available())
     peak = get("peak")
     assert peak.parameters() == {"radius": 8.0} and peak.parameters(radius=6.0) == {"radius": 6.0}
     try:

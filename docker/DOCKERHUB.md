@@ -1,6 +1,6 @@
 # CLEAT — Cortical Landmark Extraction and Analysis Toolbox
 
-Cortical landmarks, namely three-hinge gyri (**3HGs**, the junctions where three gyral crests meet), gyral peaks and sulcal pits, from the
+Cortical landmarks, namely three-hinge gyri (**3HGs**, the junctions where three gyral crests meet), gyral peaks, sulcal pits and sulcal fundi, from the
 white surface of **any** cortical reconstruction package (FreeSurfer, FastSurfer, HCP Pipelines, fMRIPrep, CIVET, BrainSuite, or any VTK/PLY/OBJ/GIFTI mesh). All
 GyralNet inputs are recomputed from the surface geometry, so the result does not depend on the software that produced the surface.
 
@@ -23,7 +23,7 @@ docker pull cmh970938523/cleat:1.0.0
 docker run --rm --user $(id -u):$(id -g) \
   -v /path/to/freesurfer/license.txt:/license.txt:ro \
   -v /path/to/subject:/data \
-  cmh970938523/cleat:1.0.0 extract --surf /data/surf/lh.white --hemi lh --out /data/cleat --type 3hg peak pit
+  cmh970938523/cleat:1.0.0 extract --surf /data/surf/lh.white --hemi lh --out /data/cleat --type 3hg peak pit fundus
 ```
 
 Registration takes most of the time: one hemisphere needs about 30–60 min on one core. With `--no-register` the run gives native landmarks
@@ -33,7 +33,7 @@ only and takes a few minutes.
 
 | Command | What it does |
 |---|---|
-| `extract` | landmarks of one hemisphere (`--type 3hg peak pit`): native and fsaverage landmarks, gyral skeleton, 3HG map, template zones, QC report |
+| `extract` | landmarks of one hemisphere (`--type 3hg peak pit fundus`): native and fsaverage landmarks, gyral skeleton, 3HG map, template zones, QC report |
 | `map` | individual 3HG map on fsaverage (geodesic Gaussian, σ = 2 mm) |
 | `density` | population 3HG density (3HGs per mm² per participant) |
 | `similarity` | spatial similarity (Pearson r) of two 3HG maps |
@@ -60,8 +60,9 @@ You need the **white** (grey/white boundary) surface of one hemisphere, in milli
 
 | File | Content |
 |---|---|
-| `lh.3hg.tsv`, `lh.peak.tsv`, `lh.pit.tsv` | landmarks: vertex, x, y, z on the native surface and fsaverage (ico7) vertex |
-| `lh.3hg.json`, `lh.peak.json`, `lh.pit.json` | columns, extraction method and parameters of each landmark file |
+| `lh.3hg.tsv`, `lh.peak.tsv`, `lh.pit.tsv`, `lh.fundus.tsv` | landmarks: vertex, x, y, z on the native surface and fsaverage (ico7) vertex |
+| `lh.fundus.edges.tsv` | edges of the sulcal fundi (pairs of rows of `lh.fundus.tsv`) |
+| `lh.3hg.json`, `lh.peak.json`, `lh.pit.json`, `lh.fundus.json` | columns, extraction method and parameters of each landmark file |
 | `lh.skeleton.vtk` | gyral skeleton |
 | `lh.3hg_map.shape.gii` | individual 3HG map on fsaverage |
 | `lh.zones.tsv`, `lh.zone_counts.tsv` | template zone of each 3HG; count per zone |
@@ -95,6 +96,7 @@ If you use CLEAT, please cite Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu 
 * The 3HG definition: Li et al., *NeuroImage* 2010.
 * MSM: Robinson et al., *NeuroImage* 2014 and 2018.
 * Gyral peaks (when you use `--type peak`): Zhang et al., *Cerebral Cortex* 2023 (https://doi.org/10.1093/cercor/bhac537).
+* Sulcal fundi (when you use `--type fundus`): Cao et al., *IEEE ISBI* 2026 (https://doi.org/10.1109/ISBI61048.2026.11515619).
 * Sulcal pits (when you use `--type pit`): Auzias et al., *NeuroImage* 2015 (https://doi.org/10.1016/j.neuroimage.2015.02.008); Im et al., *Cerebral Cortex* 2010 (https://doi.org/10.1093/cercor/bhp127); the depth potential function: Boucher et al., *Medical Image Analysis* 2009 (https://doi.org/10.1016/j.media.2008.09.001).
 * FreeSurfer: Fischl, *NeuroImage* 2012.
 * The HCP Pipelines: Glasser et al., *NeuroImage* 2013.

@@ -15,6 +15,9 @@ Files
     Sidecar: type, geometry, hemisphere, number of landmarks, column
     descriptions and provenance (input surface, extractor and parameters,
     registration, CLEAT version).
+``<hemi>.<type>.edges.tsv``
+    Line landmarks only: the edges between landmark points, as pairs of row
+    indices (0-based) of ``<hemi>.<type>.tsv``.
 
 Older outputs are also read: ``<hemi>.<type>.native.tsv`` (vertex, x, y, z) and
 ``<hemi>.<type>.fsaverage.txt`` (fsaverage vertices, one per line).
@@ -54,7 +57,9 @@ class LandmarkSet:
     provenance : dict
         Free-form description of how the set was made (written to the sidecar).
     geometry : str, default "point"
-        ``"point"`` for point landmarks.
+        ``"point"`` for point landmarks, ``"line"`` for curves (points joined by ``edges``).
+    edges : ndarray of int, shape (m, 2), optional
+        Line landmarks: pairs of landmark indices joined by an edge.
     """
 
     type: str
@@ -65,6 +70,7 @@ class LandmarkSet:
     attributes: dict = field(default_factory=dict)
     provenance: dict = field(default_factory=dict)
     geometry: str = "point"
+    edges: np.ndarray | None = None
 
     def __post_init__(self):
         self.vertex = np.asarray(self.vertex, dtype=np.int64).reshape(-1)
@@ -74,6 +80,10 @@ class LandmarkSet:
         n = len(self.vertex)
         if len(self.xyz) != n or (self.fsaverage_vertex is not None and len(self.fsaverage_vertex) != n):
             raise ValueError("vertex, xyz and fsaverage_vertex must have one entry per landmark")
+        if self.edges is not None:
+            self.edges = np.asarray(self.edges, dtype=np.int64).reshape(-1, 2)
+            if len(self.edges) and (self.edges.min() < 0 or self.edges.max() >= n):
+                raise ValueError("edges must index the landmarks")
         for name, values in self.attributes.items():
             if name in _BASE_COLUMNS:
                 raise ValueError(f"attribute name {name!r} is reserved")
@@ -123,6 +133,12 @@ def write(landmarks: LandmarkSet, directory: str) -> tuple[str, str]:
         "columns": columns,
         "provenance": landmarks.provenance,
     }
+    if landmarks.edges is not None:
+        edges_file = tsv[: -len(".tsv")] + ".edges.tsv"
+        with open(edges_file, "w") as fh:
+            fh.write("a\tb\n" + "".join(f"{a}\t{b}\n" for a, b in landmarks.edges))
+        meta["n_edges"] = int(len(landmarks.edges))
+        meta["edges"] = os.path.basename(edges_file)
     with open(sidecar, "w") as fh:
         json.dump(meta, fh, indent=1)
     return tsv, sidecar
@@ -176,6 +192,10 @@ def read(path: str) -> LandmarkSet:
     sidecar = path[: -len(".tsv")] + ".json"
     if os.path.exists(sidecar):
         meta = json.load(open(sidecar))
+    edges = None
+    edges_file = path[: -len(".tsv")] + ".edges.tsv"
+    if os.path.exists(edges_file):
+        edges = np.loadtxt(edges_file, skiprows=1, dtype=np.int64, ndmin=2).reshape(-1, 2)
     return LandmarkSet(
         meta.get("type", type_ or "landmark"),
         meta.get("hemi", hemi or ""),
@@ -185,6 +205,7 @@ def read(path: str) -> LandmarkSet:
         attributes,
         meta.get("provenance", {"source": os.path.abspath(path)}),
         meta.get("geometry", "point"),
+        edges,
     )
 
 

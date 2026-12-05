@@ -22,8 +22,8 @@
   <a href="#citation">Citation</a>
 </p>
 
-CLEAT is a Python toolbox for studying cortical folding through cortical landmarks. It extracts three-hinge gyri (3HGs), gyral peaks and
-sulcal pits from an individual's white surface, maps them to common surface coordinate, and provides tools to analyse them in individuals and populations:
+CLEAT is a Python toolbox for studying cortical folding through cortical landmarks. It extracts three-hinge gyri (3HGs), gyral peaks,
+sulcal pits and sulcal fundi from an individual's white surface, maps them to common surface coordinate, and provides tools to analyse them in individuals and populations:
 landmark maps and densities, a population template, communities of 3HGs, and folding-based cortical similarity networks. Surfaces
 from most widely used reconstruction pipelines are supported.
 
@@ -54,13 +54,13 @@ cleat check
 
 ## Usage
 
-The landmarks of a hemisphere are extracted with `cleat extract`, here 3HGs, gyral peaks and sulcal pits for a FreeSurfer subject:
+The landmarks of a hemisphere are extracted with `cleat extract`, here all four landmark types for a FreeSurfer subject:
 
 ```bash
 docker run --rm --user $(id -u):$(id -g) \
   -v /path/to/license.txt:/license.txt:ro \
   -v /path/to/sub-01:/data \
-  cmh970938523/cleat:1.0.0 extract --surf /data/surf/lh.white --hemi lh --out /data/cleat --type 3hg peak pit
+  cmh970938523/cleat:1.0.0 extract --surf /data/surf/lh.white --hemi lh --out /data/cleat --type 3hg peak pit fundus
 ```
 
 With a local installation the command starts with `cleat extract`. Most of the run time, 30 to 60 minutes per hemisphere, is spent on the
@@ -96,7 +96,7 @@ thickness on fsaverage, such as the files written by `recon-all -qcache`.
 
 | Command | Description |
 |---|---|
-| `cleat extract` | Extract the landmarks of one hemisphere: 3HGs (`--type 3hg`, default), gyral peaks (`peak`) and sulcal pits (`pit`) |
+| `cleat extract` | Extract the landmarks of one hemisphere: 3HGs (`--type 3hg`, default), gyral peaks (`peak`), sulcal pits (`pit`) and sulcal fundi (`fundus`) |
 | `cleat map` | Individual landmark map, Gaussian or geodesic |
 | `cleat density` | Population landmark density |
 | `cleat similarity` | Spatial correlation between two landmark maps |
@@ -126,8 +126,9 @@ For each hemisphere, `cleat extract` writes:
 
 | File | Content |
 |---|---|
-| `lh.3hg.tsv`, `lh.peak.tsv`, `lh.pit.tsv` | Landmarks of each type: vertex and coordinates on the individual surface, and fsaverage vertex |
-| `lh.3hg.json`, `lh.peak.json`, `lh.pit.json` | Description of each landmark file: columns, extraction method and parameters |
+| `lh.3hg.tsv`, `lh.peak.tsv`, `lh.pit.tsv`, `lh.fundus.tsv` | Landmarks of each type: vertex and coordinates on the individual surface, and fsaverage vertex |
+| `lh.fundus.edges.tsv` | Edges of the sulcal fundi, as pairs of rows of `lh.fundus.tsv` |
+| `lh.3hg.json`, `lh.peak.json`, `lh.pit.json`, `lh.fundus.json` | Description of each landmark file: columns, extraction method and parameters |
 | `lh.skeleton.vtk` | Gyral skeleton |
 | `lh.white.prepared.vtk` | Processed surface with curvature, sulcal depth and fsaverage correspondence |
 | `lh.3hg_map.shape.gii` | Individual 3HG map on fsaverage |
@@ -155,7 +156,8 @@ For each hemisphere, `cleat extract` writes:
 </p>
 
 Each white surface is registered to fsaverage and remeshed to a uniform resolution. GyralNet traces its gyral skeleton, whose junctions
-are the 3HGs; gyral peaks are local maxima of gyral height, and sulcal pits the deepest points of the sulcal basins. The methods of each step and analysis are described in
+are the 3HGs; gyral peaks are local maxima of gyral height, sulcal pits the deepest points of the sulcal basins, and sulcal fundi the
+skeleton of the sulcal regions traced by the same method on reversed curvature and depth. The methods of each step and analysis are described in
 [docs/methods.md](docs/methods.md).
 
 ## Citation
@@ -189,6 +191,8 @@ Geodesic landmark maps (`cleat map --method geodesic`):
   [doi:10.1016/j.neuroimage.2026.122037](https://doi.org/10.1016/j.neuroimage.2026.122037)
 
 Cortical similarity networks (`cleat mind`): Chen et al. (2026), *Imaging Neuroscience*, listed above.
+
+Sulcal fundi (`cleat extract --type fundus`): Cao et al. (2026), Gyral-Sulcal-Net, listed above.
 
 CLEAT also builds on:
 

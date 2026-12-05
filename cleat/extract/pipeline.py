@@ -66,7 +66,7 @@ def gyralnet_defaults():
     -------
     argparse.Namespace
     """
-    src = open(GN_PATH).read()
+    src = open(GN_PATH, encoding="utf-8").read()
     start = src.rfind("\n", 0, src.index("parser = argparse.ArgumentParser")) + 1
     namespace = {}
     exec("import argparse\nEDGE_LEN_MM = 0.89\n" + textwrap.dedent(src[start : src.index("args = parser.parse_args()")]), namespace)
@@ -246,7 +246,9 @@ def run(
 
     # 5. landmark sets (native and fsaverage vertices)
     report["landmarks"] = {}
-    for t, (vertices, attributes) in found.items():
+    for t, result in found.items():
+        vertices, attributes = result[0], result[1]
+        edges = result[2] if len(result) > 2 else None
         extractor = extractors[t]
         provenance = {
             "input": os.path.abspath(surf),
@@ -255,7 +257,7 @@ def run(
             "cleat_version": __version__,
         }
         fsavg = to_fsaverage[vertices] if to_fsaverage is not None else None
-        L.write(L.LandmarkSet(t, hemi, vertices, V[vertices], fsavg, attributes, provenance, extractor.geometry), out)
+        L.write(L.LandmarkSet(t, hemi, vertices, V[vertices], fsavg, attributes, provenance, extractor.geometry, edges), out)
         report["landmarks"][t] = {
             "n_native": int(len(vertices)),
             "n_fsaverage": int(len(np.unique(fsavg))) if fsavg is not None else None,
@@ -287,5 +289,5 @@ def run(
     json.dump(report, open(os.path.join(out, f"{hemi}.report.json"), "w"), indent=1)
     if not keep:
         shutil.rmtree(work, ignore_errors=True)
-    log(", ".join(f"{len(v)} {t}" for t, (v, _) in found.items()) + f"; done in {report['runtime_s']:.0f} s")
+    log(", ".join(f"{len(r[0])} {t}" for t, r in found.items()) + f"; done in {report['runtime_s']:.0f} s")
     return report
