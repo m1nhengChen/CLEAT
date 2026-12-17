@@ -165,7 +165,7 @@ skeleton of the sulcal regions traced by the same method on reversed curvature a
 If you use CLEAT, please cite:
 
 - Chen M, Chen T, Cheng J, Dong X, Liu T, Li G, Zhu D. Three-hinge gyri in the human cerebral cortex: test–retest reliability,
-  individual specificity, and population-level reproducibility. In preparation, 2026.
+  individual specificity, and population-level reproducibility. bioRxiv, 2026.
 
 3HG extraction is based on GyralNet and its later improvements:
 
@@ -216,12 +216,15 @@ CLEAT also builds on:
 <summary><b>BibTeX</b></summary>
 
 ```bibtex
-@article{chen2026threehinge,
-  title   = {Three-Hinge Gyri in the Human Cerebral Cortex: Test--Retest Reliability, Individual Specificity, and
-             Population-Level Reproducibility},
-  author  = {Chen, Minheng and Chen, Tong and Cheng, Jiale and Dong, Xiuyu and Liu, Tianming and Li, Gang and Zhu, Dajiang},
-  year    = {2026},
-  note    = {In preparation}
+
+@article {chen2026threehinge,
+	author = {Chen, Minheng and Chen, Tong and Cheng, Jiale and Dong, Xiuyu and Liu, Tianming and Li, Gang and Zhu, Dajiang},
+	title = {Three-Hinge Gyri in the Human Cerebral Cortex: Test-Retest Reliability, Individual Specificity, and Population-Level Reproducibility},
+	elocation-id = {2026.12.15.774294},
+	year = {2026},
+	doi = {10.64898/2026.12.15.774294},
+	publisher = {Cold Spring Harbor Laboratory},
+	journal = {bioRxiv}
 }
 
 @article{chen2026finescale,
